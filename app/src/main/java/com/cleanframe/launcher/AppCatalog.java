@@ -66,7 +66,16 @@ public final class AppCatalog {
             {"netflix", "com.netflix.ninja", "com.netflix.mediaclient"},
             {"tubi", "com.tubitv.ott", "com.tubitv"},
             {"crunchyroll", "com.crunchyroll.crunchyroid"},
+            // Chase's own sideloaded app; its package isn't settled, so it's matched by name.
+            {FAMILY_VIDEOS},
     };
+
+    /** Label prefix of the Family Videos app, which always sits at the bottom of Home. */
+    static final String FAMILY_VIDEOS = "family videos";
+
+    static boolean isFamilyVideos(AppEntry a) {
+        return a.label.toLowerCase(Locale.US).startsWith(FAMILY_VIDEOS);
+    }
 
     /** Home holds at most this many apps; five show at a time and the rest scroll. */
     public static final int HOME_MAX = 12;

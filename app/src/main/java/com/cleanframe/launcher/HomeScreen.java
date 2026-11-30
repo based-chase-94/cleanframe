@@ -243,11 +243,18 @@ final class HomeScreen extends FrameLayout {
         List<String> order = Prefs.homeOrder(c);
         if (AppCatalog.addNewDefaults(c, apps, order)) Prefs.setHomeOrder(c, order);
         List<AppCatalog.AppEntry> out = new ArrayList<>();
+        AppCatalog.AppEntry family = null;
         for (String pkg : order) {
             AppCatalog.AppEntry app = byPkg.get(pkg);
             // Uninstalled apps keep their slot in case they come back.
-            if (app != null && out.size() < AppCatalog.HOME_MAX) out.add(app);
+            if (app == null) continue;
+            if (AppCatalog.isFamilyVideos(app)) family = app;
+            else out.add(app);
         }
+        // Family Videos is always the last row, wherever it sits in the saved order.
+        int room = AppCatalog.HOME_MAX - (family == null ? 0 : 1);
+        while (out.size() > room) out.remove(out.size() - 1);
+        if (family != null) out.add(family);
         return out;
     }
 
