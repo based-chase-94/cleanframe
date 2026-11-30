@@ -53,6 +53,9 @@ public final class AppCatalog {
         }
     }
 
+    /** Label prefix of the Family Videos app, which always sits at the bottom of Home. */
+    static final String FAMILY_VIDEOS = "family videos";
+
     /**
      * Default Home, in this order. Each entry is a set of label prefixes, then package names
      * to try if the label does not match (Fire OS builds name some of these differently).
@@ -69,9 +72,6 @@ public final class AppCatalog {
             // Chase's own sideloaded app; its package isn't settled, so it's matched by name.
             {FAMILY_VIDEOS},
     };
-
-    /** Label prefix of the Family Videos app, which always sits at the bottom of Home. */
-    static final String FAMILY_VIDEOS = "family videos";
 
     static boolean isFamilyVideos(AppEntry a) {
         return a.label.toLowerCase(Locale.US).startsWith(FAMILY_VIDEOS);
