@@ -18,9 +18,9 @@ import java.util.concurrent.Executors;
 
 /**
  * The season record and next game of {@link Edition#FOOTBALL_TEAM}, from ESPN's public site
- * API (no key). Two lines for the corner of Home: "Auburn Tigers · 8–4" and, below, the next
- * game ("Next · Sat, Nov 28 · 3:30 PM · at Alabama"), the score while a game is on, or the
- * opener of next season in the offseason. Times are in the TV's own time zone.
+ * API (no key), for {@link FootballCorner}: the record, and the next game (its billing,
+ * opponent and kickoff), the score while a game is on, or next season's opener in the
+ * offseason. Kickoff is kept as a time and shown in the TV's own time zone.
  */
 final class Football {
     private static final String API = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams/";
@@ -41,11 +41,77 @@ final class Football {
 
     static boolean enabled() { return Edition.FOOTBALL_TEAM != null; }
 
-    /** The two lines to show, or null if there's no recent reading. */
-    static String[] lines(Context c) {
+    /** What the corner shows; see {@link #fetch}. */
+    static final class Info {
+        /** NEXT (a game coming up), LIVE (on now), OPENER (season over, next season's first game known) or OVER. */
+        static final String NEXT = "next", LIVE = "live", OPENER = "opener", OVER = "over";
+        String kind = OVER;
+        /** "8–4", or null before the first game. */
+        String record;
+        /** The game's billing ("TaxSlayer Gator Bowl"), or null. */
+        String event;
+        /** "vs Louisville" / "at Alabama". */
+        String opponent;
+        /** "AUB 21 – 14 LOU" while live. */
+        String score;
+        long kickoff;
+        boolean timeValid;
+
+        JSONObject toJson() throws org.json.JSONException {
+            return new JSONObject().put("kind", kind).put("record", record).put("event", event)
+                    .put("opponent", opponent).put("score", score).put("kickoff", kickoff).put("timeValid", timeValid);
+        }
+
+        static Info fromJson(String json) {
+            try {
+                JSONObject o = new JSONObject(json);
+                Info i = new Info();
+                i.kind = o.optString("kind", OVER);
+                i.record = o.isNull("record") ? null : o.optString("record", null);
+                i.event = o.isNull("event") ? null : o.optString("event", null);
+                i.opponent = o.isNull("opponent") ? null : o.optString("opponent", null);
+                i.score = o.isNull("score") ? null : o.optString("score", null);
+                i.kickoff = o.optLong("kickoff", 0);
+                i.timeValid = o.optBoolean("timeValid", true);
+                return i;
+            } catch (Exception e) {
+                return null;
+            }
+        }
+    }
+
+    /** The latest reading, or null if there's no recent one. */
+    static Info current(Context c) {
         long at = Prefs.footballAt(c);
         if (!enabled() || at == 0 || System.currentTimeMillis() - at > STALE_MS) return null;
-        return new String[]{Prefs.footballLine(c, 0), Prefs.footballLine(c, 1)};
+        return Info.fromJson(Prefs.footballJson(c));
+    }
+
+    /** "Today", "Tomorrow", "In 9 days" until kickoff, by calendar days in the TV's time zone. */
+    static String countdown(long kickoff) {
+        Calendar now = Calendar.getInstance();
+        Calendar k = Calendar.getInstance();
+        k.setTimeInMillis(kickoff);
+        long days = (startOfDay(k) - startOfDay(now) + 12 * 3_600_000L) / (24 * 3_600_000L);
+        if (days <= 0) return "Today";
+        if (days == 1) return "Tomorrow";
+        return "In " + days + " days";
+    }
+
+    private static long startOfDay(Calendar c) {
+        Calendar d = (Calendar) c.clone();
+        d.set(Calendar.HOUR_OF_DAY, 0);
+        d.set(Calendar.MINUTE, 0);
+        d.set(Calendar.SECOND, 0);
+        d.set(Calendar.MILLISECOND, 0);
+        return d.getTimeInMillis();
+    }
+
+    /** "Wed, Dec 30 · 11:30 AM", or "Wed, Dec 30 · Time TBA". */
+    static String when(Info i) {
+        Date d = new Date(i.kickoff);
+        return new SimpleDateFormat("EEE, MMM d", Locale.US).format(d) + "  \u00b7  "
+                + (i.timeValid ? new SimpleDateFormat("h:mm a", Locale.US).format(d) : "Time TBA");
     }
 
     /** Fetches if due; calls {@code done} on the main thread after a successful fetch. */
@@ -78,8 +144,8 @@ final class Football {
         try {
             String id = Edition.FOOTBALL_TEAM;
             JSONObject team = new JSONObject(ArtSources.getString(API + id)).getJSONObject("team");
-            String record = record(team);
-            String first = Edition.FOOTBALL_NAME + (record == null ? "" : "  \u00b7  " + record);
+            Info info = new Info();
+            info.record = record(team);
 
             // The next game ESPN lists: upcoming, or on now.
             JSONObject next = null;
@@ -87,27 +153,27 @@ final class Football {
             if (events != null && events.length() > 0) next = events.getJSONObject(0);
             String state = next == null ? "post" : state(next);
 
+            JSONObject game = null;
             if ("in".equals(state)) {
-                Prefs.setFootball(c, first, live(next, id), time(next));
-                return true;
+                info.kind = Info.LIVE;
+                info.score = score(next, id);
+                game = next;
+            } else if ("pre".equals(state) && time(next) > System.currentTimeMillis() - GAME_MS) {
+                info.kind = Info.NEXT;
+                game = next;
+            } else {
+                // The season is over: look for the first game on a schedule, this year's or next.
+                int year = Calendar.getInstance().get(Calendar.YEAR);
+                for (int season = year; game == null && season <= year + 1; season++) game = firstUpcoming(id, season);
+                info.kind = game == null ? Info.OVER : Info.OPENER;
             }
-            if ("pre".equals(state) && time(next) > System.currentTimeMillis() - GAME_MS) {
-                String bowl = headline(next);
-                Prefs.setFootball(c, first, "Next  \u00b7  " + (bowl == null ? "" : bowl + "  \u00b7  ")
-                        + describe(next, id), time(next));
-                return true;
+            if (game != null) {
+                info.event = headline(game);
+                info.opponent = opponent(game, id);
+                info.kickoff = time(game);
+                info.timeValid = timeValid(game);
             }
-
-            // The season is over: look for the first game on a schedule, this year's or next.
-            int year = Calendar.getInstance().get(Calendar.YEAR);
-            JSONObject opener = null;
-            for (int season = year; opener == null && season <= year + 1; season++) {
-                opener = firstUpcoming(id, season);
-            }
-            String second = opener != null
-                    ? "Season over  \u00b7  opener " + describe(opener, id)
-                    : "Season over  \u00b7  next schedule not out yet";
-            Prefs.setFootball(c, first, second, opener == null ? 0 : time(opener));
+            Prefs.setFootball(c, info.toJson().toString(), info.kickoff);
             return true;
         } catch (Exception e) {
             return false;
@@ -157,34 +223,21 @@ final class Football {
         return null;
     }
 
-    /** "Sat, Nov 28 · 3:30 PM · at Alabama", with "Time TBA" when ESPN has no kickoff time yet. */
-    private static String describe(JSONObject event, String id) {
-        long t = time(event);
-        StringBuilder sb = new StringBuilder();
-        if (t > 0) {
-            sb.append(new SimpleDateFormat("EEE, MMM d", Locale.US).format(new Date(t)));
-            sb.append("  \u00b7  ");
-            if (timeValid(event)) {
-                sb.append(new SimpleDateFormat("h:mm a", Locale.US).format(new Date(t)));
-            } else {
-                sb.append("Time TBA");
-            }
-            sb.append("  \u00b7  ");
-        }
+    /** "vs Louisville", or "at Alabama" for a road game. */
+    private static String opponent(JSONObject event, String id) {
         JSONObject us = competitor(event, id, true);
         JSONObject them = competitor(event, id, false);
         JSONObject comp = competition(event);
         boolean neutral = comp != null && comp.optBoolean("neutralSite", false);
         boolean away = us != null && "away".equals(us.optString("homeAway")) && !neutral;
-        sb.append(away ? "at " : "vs ").append(teamName(them));
-        return sb.toString();
+        return (away ? "at " : "vs ") + teamName(them);
     }
 
-    /** "Live  ·  AUB 21 – 14 ALA" (our score first). */
-    private static String live(JSONObject event, String id) {
+    /** "AUB 21 – 14 LOU" (our score first). */
+    private static String score(JSONObject event, String id) {
         JSONObject us = competitor(event, id, true);
         JSONObject them = competitor(event, id, false);
-        return "Live  \u00b7  " + abbreviation(us) + " " + score(us) + " \u2013 " + score(them) + " " + abbreviation(them);
+        return abbreviation(us) + " " + points(us) + " \u2013 " + points(them) + " " + abbreviation(them);
     }
 
     private static JSONObject competition(JSONObject event) {
@@ -220,8 +273,8 @@ final class Football {
         return t == null ? "" : t.optString("abbreviation", teamName(competitor));
     }
 
-    /** The score, which ESPN gives either as text or as {"value", "displayValue"}. */
-    private static String score(JSONObject competitor) {
+    /** A side's points, which ESPN gives either as text or as {"value", "displayValue"}. */
+    private static String points(JSONObject competitor) {
         if (competitor == null) return "0";
         JSONObject o = competitor.optJSONObject("score");
         if (o != null) return o.optString("displayValue", "0");

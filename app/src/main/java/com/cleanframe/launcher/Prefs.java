@@ -33,7 +33,7 @@ public final class Prefs {
     private static final String WEATHER_CODE = "weather_code";
     private static final String WEATHER_DAY = "weather_day";
     private static final String WEATHER_AT = "weather_at";
-    private static final String FOOTBALL_LINE = "football_line_";
+    private static final String FOOTBALL_JSON = "football_json";
     private static final String FOOTBALL_AT = "football_at";
     private static final String FOOTBALL_KICKOFF = "football_kickoff";
     private static final String LOCATION_LAT = "location_lat";
@@ -166,14 +166,13 @@ public final class Prefs {
                 .putLong(place(WEATHER_AT, place), System.currentTimeMillis()).apply();
     }
 
-    /** Football summary lines and when they were fetched; see {@link Football}. */
-    public static String footballLine(Context c, int line) { return sp(c).getString(FOOTBALL_LINE + line, ""); }
+    /** The last football reading as JSON, when it was fetched, and its game's kickoff; see {@link Football}. */
+    public static String footballJson(Context c) { return sp(c).getString(FOOTBALL_JSON, "{}"); }
     public static long footballAt(Context c) { return sp(c).getLong(FOOTBALL_AT, 0); }
     public static long footballKickoff(Context c) { return sp(c).getLong(FOOTBALL_KICKOFF, 0); }
 
-    public static void setFootball(Context c, String record, String next, long kickoff) {
-        sp(c).edit().putString(FOOTBALL_LINE + 0, record).putString(FOOTBALL_LINE + 1, next)
-                .putLong(FOOTBALL_KICKOFF, kickoff)
+    public static void setFootball(Context c, String json, long kickoff) {
+        sp(c).edit().putString(FOOTBALL_JSON, json).putLong(FOOTBALL_KICKOFF, kickoff)
                 .putLong(FOOTBALL_AT, System.currentTimeMillis()).apply();
     }
 

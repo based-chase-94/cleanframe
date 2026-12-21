@@ -21,9 +21,9 @@ final class Ui {
 
     private Ui() {}
 
-    /** Instrument Serif, for app names, the clock and page titles. */
+    /** The display face for app names and page titles: {@link Edition#NAME_FONT}. */
     static synchronized Typeface serif(Context c) {
-        if (serif == null) serif = font(c, "fonts/InstrumentSerif-Regular.ttf", Typeface.SERIF);
+        if (serif == null) serif = font(c, Edition.NAME_FONT, Typeface.SERIF);
         return serif;
     }
 
@@ -32,10 +32,22 @@ final class Ui {
         return serifItalic;
     }
 
-    /** Work Sans Light (300), for the clock, the temperature and the museum name. */
+    /** The light face for the clock, the temperature and small labels: {@link Edition#LIGHT_FONT}. */
     static synchronized Typeface light(Context c) {
-        if (light == null) light = font(c, "fonts/WorkSans-Light.ttf", LIGHT);
+        if (light == null) light = font(c, Edition.LIGHT_FONT, LIGHT);
         return light;
+    }
+
+    private static final java.util.Map<String, Typeface> assetFonts = new java.util.HashMap<>();
+
+    /** Any bundled font by asset path, loaded once; {@code fallback} if it's missing. */
+    static synchronized Typeface asset(Context c, String asset, Typeface fallback) {
+        Typeface t = assetFonts.get(asset);
+        if (t == null) {
+            t = font(c, asset, fallback);
+            assetFonts.put(asset, t);
+        }
+        return t;
     }
 
     private static Typeface font(Context c, String asset, Typeface fallback) {

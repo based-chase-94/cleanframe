@@ -21,10 +21,12 @@ rm -rf "$OUT" && mkdir -p "$OUT/gen" "$OUT/classes"
 # Flavor resources override main ones of the same name, as in Gradle.
 RES=(-S app/src/main/res)
 [ -d "app/src/$FLAVOR/res" ] && RES=(-S "app/src/$FLAVOR/res" "${RES[@]}")
+ASSETS=(-A app/src/main/assets)
+[ -d "app/src/$FLAVOR/assets" ] && ASSETS+=(-A "app/src/$FLAVOR/assets")
 
 # The Java package stays com.cleanframe.launcher (R lives there); only the app id changes.
 aapt package -f -m --auto-add-overlay \
-  -M app/src/main/AndroidManifest.xml "${RES[@]}" -A app/src/main/assets -I "$ANDROID_JAR" \
+  -M app/src/main/AndroidManifest.xml "${RES[@]}" "${ASSETS[@]}" -I "$ANDROID_JAR" \
   -J "$OUT/gen" -F "$OUT/unsigned.apk" \
   --rename-manifest-package "$APP_ID" --custom-package com.cleanframe.launcher \
   --min-sdk-version 25 --target-sdk-version 28 \

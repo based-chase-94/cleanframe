@@ -41,5 +41,26 @@ final class Edition {
     static final String FOOTBALL_TEAM = null;
     static final String FOOTBALL_NAME = null;
 
+    /** App names and titles. */
+    static final String NAME_FONT = "fonts/InstrumentSerif-Regular.ttf";
+    /** App names are set at this share of the largest size that fits a row. */
+    static final float NAME_SCALE = 1f;
+    /** Clock, temperatures and small labels. */
+    static final String LIGHT_FONT = "fonts/WorkSans-Light.ttf";
+
+    /** The football corner's faces and colours (unused without {@link #FOOTBALL_TEAM}). */
+    static final String SCORE_FONT = null;
+    static final String LABEL_FONT = null;
+    static final String DETAIL_FONT = null;
+    static final int ACCENT = 0xFFFFFFFF;
+    static final int ACCENT_TEXT = 0xFFFFFFFF;
+
+    /**
+     * True for the broadcast "lower third" look: time and weather top left, and the football
+     * corner bottom right, each with an accent bar and big condensed numbers; the app list sits
+     * in the bottom-left corner instead of the middle.
+     */
+    static final boolean SPORTS_LOOK = false;
+
     private Edition() {}
 }

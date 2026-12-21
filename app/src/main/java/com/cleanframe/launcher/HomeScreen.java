@@ -77,6 +77,9 @@ final class HomeScreen extends FrameLayout {
         }
     };
     private final Actions actions;
+    /** The lower-third time and weather, and football corner ({@link Edition#SPORTS_LOOK}), or null. */
+    private final SportsHeader sportsHeader;
+    private final FootballCorner footballCorner;
     /**
      * The last painting either copy of the home screen decoded. The Home-button cover decodes
      * the new painting first, and the home screen reuses it so it never draws the old one
@@ -116,7 +119,7 @@ final class HomeScreen extends FrameLayout {
             View bottomScrim = new View(c);
             bottomScrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                     new int[]{Color.argb(190, 0, 0, 0), Color.argb(90, 0, 0, 0), Color.argb(0, 0, 0, 0)}));
-            addView(bottomScrim, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 180), Gravity.BOTTOM));
+            addView(bottomScrim, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 200), Gravity.BOTTOM));
         }
 
         TextClock clock = new TextClock(c);
@@ -172,7 +175,15 @@ final class HomeScreen extends FrameLayout {
         LayoutParams timeLp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(c, CONTROL_SIZE),
                 Gravity.TOP | Gravity.START);
         timeLp.setMargins(Ui.dp(c, 64), Ui.dp(c, CONTROL_TOP), 0, 0);
-        addView(timeLine, timeLp);
+        if (Edition.SPORTS_LOOK) {
+            sportsHeader = new SportsHeader(c);
+            LayoutParams headerLp = wrap(Gravity.TOP | Gravity.START);
+            headerLp.setMargins(Ui.dp(c, 64), Ui.dp(c, 34), 0, 0);
+            addView(sportsHeader, headerLp);
+        } else {
+            sportsHeader = null;
+            addView(timeLine, timeLp);
+        }
         showWeather();
 
         LinearLayout controls = new LinearLayout(c);
@@ -217,17 +228,19 @@ final class HomeScreen extends FrameLayout {
         list = new LinearLayout(c);
         list.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(list, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // Centred on the left, or, in the sports look, down in the bottom-left corner with its
+        // last row level with the football corner.
         LayoutParams scrollLp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, rowHeight * VISIBLE_ROWS,
-                Gravity.CENTER_VERTICAL | Gravity.START);
+                (Edition.SPORTS_LOOK ? Gravity.BOTTOM : Gravity.CENTER_VERTICAL) | Gravity.START);
         scrollLp.leftMargin = Ui.dp(c, 48);
+        if (Edition.SPORTS_LOOK) scrollLp.bottomMargin = Ui.dp(c, 18);
         addView(scroll, scrollLp);
 
         // Bottom right: title and artist in italic serif, the museum below in small capitals.
         LinearLayout caption = new LinearLayout(c);
         caption.setOrientation(LinearLayout.VERTICAL);
         caption.setGravity(Gravity.END);
-        // The football lines matter more than a painting's credit, so they're set larger.
-        credit = Ui.text(c, "", Football.enabled() ? 24 : 16, Ui.serifItalic(c), Color.argb(Football.enabled() ? 230 : 190, 255, 255, 255));
+        credit = Ui.text(c, "", 16, Ui.serifItalic(c), Color.argb(190, 255, 255, 255));
         Ui.shadow(credit);
         credit.setGravity(Gravity.END);
         credit.setMaxWidth(Ui.dp(c, 420));
@@ -235,7 +248,7 @@ final class HomeScreen extends FrameLayout {
         // which squeezes this line to the museum line's width and clips the extra text.
         caption.addView(credit, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        museum = Ui.text(c, "", Football.enabled() ? 13 : 11, Ui.light(c), Color.argb(Football.enabled() ? 210 : 170, 255, 255, 255));
+        museum = Ui.text(c, "", 11, Ui.light(c), Color.argb(170, 255, 255, 255));
         Ui.shadow(museum);
         museum.setAllCaps(true);
         museum.setLetterSpacing(0.14f);
@@ -246,7 +259,15 @@ final class HomeScreen extends FrameLayout {
         caption.addView(museum, museumLp);
         LayoutParams captionLp = wrap(Gravity.BOTTOM | Gravity.END);
         captionLp.setMargins(0, 0, Ui.dp(c, 56), Ui.dp(c, 28));
-        addView(caption, captionLp);
+        if (Football.enabled()) {
+            footballCorner = new FootballCorner(c);
+            LayoutParams cornerLp = wrap(Gravity.BOTTOM | Gravity.END);
+            cornerLp.setMargins(0, 0, Ui.dp(c, 56), Ui.dp(c, 32));
+            addView(footballCorner, cornerLp);
+        } else {
+            footballCorner = null;
+            addView(caption, captionLp);
+        }
     }
 
     @Override protected void onAttachedToWindow() {
@@ -267,6 +288,7 @@ final class HomeScreen extends FrameLayout {
 
     /** Shows the latest weather beside the clock, leaving out any place with no recent reading. */
     void showWeather() {
+        if (sportsHeader != null) sportsHeader.showWeather();
         for (int i = 0; i < weatherTemp.length; i++) {
             Weather.Now w = Weather.current(getContext(), i);
             int v = w == null ? GONE : VISIBLE;
@@ -282,9 +304,7 @@ final class HomeScreen extends FrameLayout {
 
     /** Shows the team's record and next game in the bottom-right corner, if there's a recent reading. */
     void showFootball() {
-        String[] lines = Football.lines(getContext());
-        credit.setText(lines == null ? "" : lines[0]);
-        museum.setText(lines == null ? "" : lines[1]);
+        if (footballCorner != null) footballCorner.show(Football.current(getContext()));
     }
 
     /** The bundled background photo, decoded once at screen size, or null if this build has none. */
@@ -469,7 +489,7 @@ final class HomeScreen extends FrameLayout {
     }
 
     private TextView rowLabel(String label) {
-        TextView name = Ui.text(getContext(), label, nameSp, Ui.serif(getContext()), Color.WHITE);
+        TextView name = Ui.text(getContext(), label, nameSp * Edition.NAME_SCALE, Ui.serif(getContext()), Color.WHITE);
         name.setSingleLine(true);
         Ui.shadow(name);
         return name;

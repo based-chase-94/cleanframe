@@ -41,5 +41,26 @@ final class Edition {
     static final String FOOTBALL_TEAM = "2";
     static final String FOOTBALL_NAME = "Auburn Tigers";
 
+    /** App names and titles: Graduate, a varsity slab. */
+    static final String NAME_FONT = "fonts/Graduate-Regular.ttf";
+    /** App names are set at this share of the largest size that fits a row (Graduate is wide). */
+    static final float NAME_SCALE = 0.78f;
+    /** Clock, temperatures and small labels. */
+    static final String LIGHT_FONT = "fonts/BarlowCondensed-Light.ttf";
+    /** The football corner's faces: big numbers, labels, and the date line. */
+    static final String SCORE_FONT = "fonts/BebasNeue-Regular.ttf";
+    static final String LABEL_FONT = "fonts/BarlowCondensed-SemiBold.ttf";
+    static final String DETAIL_FONT = "fonts/BarlowCondensed-Medium.ttf";
+    /** Auburn orange, and a lighter tint of it for small type over the photo. */
+    static final int ACCENT = 0xFFE87722;
+    static final int ACCENT_TEXT = 0xFFFF9A4A;
+
+    /**
+     * True for the broadcast "lower third" look: time and weather top left, and the football
+     * corner bottom right, each with an accent bar and big condensed numbers; the app list sits
+     * in the bottom-left corner instead of the middle.
+     */
+    static final boolean SPORTS_LOOK = true;
+
     private Edition() {}
 }
