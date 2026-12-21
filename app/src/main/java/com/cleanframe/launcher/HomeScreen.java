@@ -55,9 +55,11 @@ final class HomeScreen extends FrameLayout {
     private final ImageView artButton;
     private final ImageView appsButton;
     private final ImageView settingsButton;
-    private final TextView weatherDot;
-    private final ImageView weatherIcon;
-    private final TextView weatherTemp;
+    /** Per weather place: the dot before it, its icon, its temperature and its name (if shown). */
+    private final TextView[] weatherDot;
+    private final ImageView[] weatherIcon;
+    private final TextView[] weatherTemp;
+    private final TextView[] weatherName;
     /** Re-checks the weather while this screen is up; the fetch itself only runs when it's due. */
     private final Runnable weatherTick = new Runnable() {
         @Override public void run() {
@@ -65,6 +67,12 @@ final class HomeScreen extends FrameLayout {
             Weather.refresh(getContext(), new Runnable() {
                 @Override public void run() { showWeather(); }
             });
+            if (Football.enabled()) {
+                showFootball();
+                Football.refresh(getContext(), new Runnable() {
+                    @Override public void run() { showFootball(); }
+                });
+            }
             postDelayed(this, 5 * 60_000L);
         }
     };
@@ -76,6 +84,8 @@ final class HomeScreen extends FrameLayout {
      */
     private static String lastArtId;
     private static Bitmap lastBitmap;
+    /** {@link Edition#FIXED_BACKGROUND}, decoded once. */
+    private static Bitmap fixedBitmap;
 
     /** The painting on screen now, or null. */
     private String shownArtId;
@@ -90,15 +100,24 @@ final class HomeScreen extends FrameLayout {
         background = new ArtCanvasView(c);
         addView(background, match());
 
-        // Darken the left side and the top so white type stays readable on any painting.
+        // Darken the left side and the top so white type stays readable on any painting. A
+        // fixed photo (busy, bright stadium lights) gets deeper shade, and a bottom one for
+        // the football lines.
+        boolean photo = Edition.FIXED_BACKGROUND != 0;
         View sideScrim = new View(c);
         sideScrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{Color.argb(170, 0, 0, 0), Color.argb(70, 0, 0, 0), Color.argb(0, 0, 0, 0)}));
+                new int[]{Color.argb(photo ? 205 : 170, 0, 0, 0), Color.argb(photo ? 110 : 70, 0, 0, 0), Color.argb(0, 0, 0, 0)}));
         addView(sideScrim, match());
         View topScrim = new View(c);
         topScrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Color.argb(120, 0, 0, 0), Color.argb(0, 0, 0, 0)}));
-        addView(topScrim, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 140)));
+                new int[]{Color.argb(photo ? 160 : 120, 0, 0, 0), Color.argb(0, 0, 0, 0)}));
+        addView(topScrim, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, photo ? 170 : 140)));
+        if (Football.enabled()) {
+            View bottomScrim = new View(c);
+            bottomScrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                    new int[]{Color.argb(190, 0, 0, 0), Color.argb(90, 0, 0, 0), Color.argb(0, 0, 0, 0)}));
+            addView(bottomScrim, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 180), Gravity.BOTTOM));
+        }
 
         TextClock clock = new TextClock(c);
         clock.setFormat12Hour("h:mm");
@@ -109,27 +128,46 @@ final class HomeScreen extends FrameLayout {
         clock.setTextColor(Color.WHITE);
         Ui.shadow(clock);
 
-        // Clock · weather icon · temperature, on one line.
+        // Clock · weather icon · temperature, on one line; with fixed places, each place in turn
+        // with its name after it in small capitals.
         LinearLayout timeLine = new LinearLayout(c);
         timeLine.setOrientation(LinearLayout.HORIZONTAL);
         timeLine.setGravity(Gravity.CENTER_VERTICAL);
         timeLine.addView(clock);
-        weatherDot = Ui.text(c, "\u00b7", TIME_SP, Ui.light(c), Color.argb(170, 255, 255, 255));
-        Ui.shadow(weatherDot);
-        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dotLp.leftMargin = Ui.dp(c, 10);
-        dotLp.rightMargin = Ui.dp(c, 10);
-        timeLine.addView(weatherDot, dotLp);
-        weatherIcon = new ImageView(c);
-        weatherIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int iconSize = Ui.dp(c, 27);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
-        iconLp.rightMargin = Ui.dp(c, 6);
-        timeLine.addView(weatherIcon, iconLp);
-        weatherTemp = Ui.text(c, "", TIME_SP, Ui.light(c), Color.WHITE);
-        Ui.shadow(weatherTemp);
-        timeLine.addView(weatherTemp);
+        int places = Weather.places();
+        weatherDot = new TextView[places];
+        weatherIcon = new ImageView[places];
+        weatherTemp = new TextView[places];
+        weatherName = new TextView[places];
+        for (int i = 0; i < places; i++) {
+            weatherDot[i] = Ui.text(c, "\u00b7", TIME_SP, Ui.light(c), Color.argb(170, 255, 255, 255));
+            Ui.shadow(weatherDot[i]);
+            LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            dotLp.leftMargin = Ui.dp(c, i == 0 ? 10 : 16);
+            dotLp.rightMargin = Ui.dp(c, 10);
+            timeLine.addView(weatherDot[i], dotLp);
+            weatherIcon[i] = new ImageView(c);
+            weatherIcon[i].setScaleType(ImageView.ScaleType.FIT_CENTER);
+            int iconSize = Ui.dp(c, 27);
+            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
+            iconLp.rightMargin = Ui.dp(c, 6);
+            timeLine.addView(weatherIcon[i], iconLp);
+            weatherTemp[i] = Ui.text(c, "", TIME_SP, Ui.light(c), Color.WHITE);
+            Ui.shadow(weatherTemp[i]);
+            timeLine.addView(weatherTemp[i]);
+            String name = Weather.placeName(i);
+            if (name != null) {
+                weatherName[i] = Ui.text(c, name, 12, Ui.light(c), Color.argb(200, 255, 255, 255));
+                Ui.shadow(weatherName[i]);
+                weatherName[i].setAllCaps(true);
+                weatherName[i].setLetterSpacing(0.14f);
+                LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                nameLp.leftMargin = Ui.dp(c, 8);
+                timeLine.addView(weatherName[i], nameLp);
+            }
+        }
         // Same height and top as the icon row on the right, so the two share a centre line.
         LayoutParams timeLp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(c, CONTROL_SIZE),
                 Gravity.TOP | Gravity.START);
@@ -143,6 +181,9 @@ final class HomeScreen extends FrameLayout {
         artButton = Ui.iconButton(c, R.drawable.ic_art, "Art mode");
         appsButton = Ui.iconButton(c, R.drawable.ic_apps, "All apps");
         settingsButton = Ui.iconButton(c, R.drawable.ic_settings, "Settings");
+        // Without museum art or For You, only All apps and Settings are offered.
+        if (!Edition.FOR_YOU) forYouButton.setVisibility(GONE);
+        if (Edition.FIXED_BACKGROUND != 0) artButton.setVisibility(GONE);
         int size = Ui.dp(c, CONTROL_SIZE);
         for (ImageView b : buttons()) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
@@ -185,7 +226,8 @@ final class HomeScreen extends FrameLayout {
         LinearLayout caption = new LinearLayout(c);
         caption.setOrientation(LinearLayout.VERTICAL);
         caption.setGravity(Gravity.END);
-        credit = Ui.text(c, "", 16, Ui.serifItalic(c), Color.argb(190, 255, 255, 255));
+        // The football lines matter more than a painting's credit, so they're set larger.
+        credit = Ui.text(c, "", Football.enabled() ? 24 : 16, Ui.serifItalic(c), Color.argb(Football.enabled() ? 230 : 190, 255, 255, 255));
         Ui.shadow(credit);
         credit.setGravity(Gravity.END);
         credit.setMaxWidth(Ui.dp(c, 420));
@@ -193,7 +235,7 @@ final class HomeScreen extends FrameLayout {
         // which squeezes this line to the museum line's width and clips the extra text.
         caption.addView(credit, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        museum = Ui.text(c, "", 11, Ui.light(c), Color.argb(170, 255, 255, 255));
+        museum = Ui.text(c, "", Football.enabled() ? 13 : 11, Ui.light(c), Color.argb(Football.enabled() ? 210 : 170, 255, 255, 255));
         Ui.shadow(museum);
         museum.setAllCaps(true);
         museum.setLetterSpacing(0.14f);
@@ -223,21 +265,49 @@ final class HomeScreen extends FrameLayout {
         super.onDetachedFromWindow();
     }
 
-    /** Shows the latest weather beside the clock, or nothing if there's no recent reading. */
+    /** Shows the latest weather beside the clock, leaving out any place with no recent reading. */
     void showWeather() {
-        Weather.Now w = Weather.current(getContext());
-        int v = w == null ? GONE : VISIBLE;
-        weatherDot.setVisibility(v);
-        weatherIcon.setVisibility(v);
-        weatherTemp.setVisibility(v);
-        if (w == null) return;
-        weatherIcon.setImageResource(w.icon);
-        weatherTemp.setText(w.fahrenheit + "\u00b0");
+        for (int i = 0; i < weatherTemp.length; i++) {
+            Weather.Now w = Weather.current(getContext(), i);
+            int v = w == null ? GONE : VISIBLE;
+            weatherDot[i].setVisibility(v);
+            weatherIcon[i].setVisibility(v);
+            weatherTemp[i].setVisibility(v);
+            if (weatherName[i] != null) weatherName[i].setVisibility(v);
+            if (w == null) continue;
+            weatherIcon[i].setImageResource(w.icon);
+            weatherTemp[i].setText(w.fahrenheit + "\u00b0");
+        }
+    }
+
+    /** Shows the team's record and next game in the bottom-right corner, if there's a recent reading. */
+    void showFootball() {
+        String[] lines = Football.lines(getContext());
+        credit.setText(lines == null ? "" : lines[0]);
+        museum.setText(lines == null ? "" : lines[1]);
+    }
+
+    /** The bundled background photo, decoded once at screen size, or null if this build has none. */
+    static synchronized Bitmap fixedBackground(Context c) {
+        if (Edition.FIXED_BACKGROUND == 0) return null;
+        if (fixedBitmap == null) {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inPreferredConfig = Bitmap.Config.ARGB_8888;
+            fixedBitmap = android.graphics.BitmapFactory.decodeResource(c.getResources(), Edition.FIXED_BACKGROUND, o);
+        }
+        return fixedBitmap;
+    }
+
+    /** Shows the bundled background photo; the corner caption is left to {@link #showFootball}. */
+    void showFixedBackground() {
+        if (background.hasArtwork()) return;
+        background.setArtwork(fixedBackground(getContext()), false);
     }
 
     /** The apps on Home, in order, skipping any that are no longer installed. */
     static List<AppCatalog.AppEntry> homeApps(Context c) {
         List<AppCatalog.AppEntry> apps = AppCatalog.load(c);
+        if (Edition.FIXED_HOME_NAMES != null) return AppCatalog.fixedHome(apps);
         Map<String, AppCatalog.AppEntry> byPkg = AppCatalog.index(apps);
         if (!Prefs.homeInitialized(c)) Prefs.setHomeOrder(c, AppCatalog.defaultHome(apps));
         List<String> order = Prefs.homeOrder(c);
@@ -312,7 +382,7 @@ final class HomeScreen extends FrameLayout {
         }
 
         View first = list.getChildAt(0);
-        first.setNextFocusUpId(forYouButton.getId());
+        first.setNextFocusUpId(firstButton().getId());
         for (ImageView b : buttons()) b.setNextFocusDownId(first.getId());
         View last = list.getChildAt(list.getChildCount() - 1);
         last.setNextFocusDownId(last.getId());
@@ -321,6 +391,12 @@ final class HomeScreen extends FrameLayout {
 
     private ImageView[] buttons() {
         return new ImageView[]{forYouButton, artButton, appsButton, settingsButton};
+    }
+
+    /** The leftmost icon on screen top right. */
+    private ImageView firstButton() {
+        for (ImageView b : buttons()) if (b.getVisibility() == VISIBLE) return b;
+        return settingsButton;
     }
 
     void focusFirst() {
@@ -384,7 +460,7 @@ final class HomeScreen extends FrameLayout {
         styleFocus(row, false);
         row.setOnKeyListener(new OnKeyListener() {
             @Override public boolean onKey(View v, int keyCode, android.view.KeyEvent e) {
-                if (keyCode != android.view.KeyEvent.KEYCODE_DPAD_RIGHT) return false;
+                if (keyCode != android.view.KeyEvent.KEYCODE_DPAD_RIGHT || !Edition.FOR_YOU) return false;
                 if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) actions.onForYou();
                 return true;
             }

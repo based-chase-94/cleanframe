@@ -15,6 +15,15 @@ Default Home apps are YouTube, Prime Video, WOW Presents Plus, Hulu, Paramount+,
 
 Logos for YouTube, Prime Video, Hulu, Paramount+, Netflix, Tubi and Crunchyroll are vector drawables made from [Simple Icons](https://simpleicons.org) (CC0); Family Videos uses the VHS tape icon Chase supplied. Any other app's logo is lifted out of its own icon at runtime (`AppLogos`). Fonts are [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) for app names and titles, and [Work Sans](https://fonts.google.com/specimen/Work+Sans) Light (a static 300 instance) for the clock, temperature and museum names; both SIL Open Font License, in `assets/fonts`.
 
+## Editions
+
+One codebase builds two separate apps (Gradle product flavors; what differs lives in `app/src/<flavor>/java/.../Edition.java` and `app/src/<flavor>/res`):
+
+- **frame** (`com.cleanframe.launcher`): everything above, for Chase's TV.
+- **auburn** (`com.cleanframe.auburn`, "Auburn Home"), for Chase's parents' TV: one fixed Auburn stadium photo instead of museum art (art mode and the screensaver show the same photo, with no slideshow or label); a fixed Home of YouTube TV, Netflix, YouTube, Hulu, Paramount+ and Family Videos (`app.hawesfamily.tv`), each keeping its row even before it's installed (choosing a missing one opens its Appstore page); weather for ZIP 29831 (Jackson, SC) and Denver 80206 side by side, each named; and, bottom right, the Auburn Tigers' record and next game (bowl name, date and kickoff in the TV's time zone, the score while a game is on, the next opener or "season over" in the offseason) from ESPN's public site API, refreshed every 30 minutes and every few minutes around kickoff. No For You, no Mac bookmarks page.
+
+Both are signed with the same key but have different app ids, so they install side by side.
+
 ## Install on the TV
 
 The `tv-debloat/05-install-launcher.sh` script in the project files installs the APK over adb, turns on the Home button service, and sets the screensaver. By hand, it does this:
@@ -40,13 +49,13 @@ You need JDK 17 and the Android SDK. Installing Android Studio provides both.
 ```sh
 brew install --cask temurin@17 android-studio   # or install them any way you like
 export ANDROID_HOME="$HOME/Library/Android/sdk"   # Android Studio's default location
-./gradlew assembleRelease
-# -> app/build/outputs/apk/release/app-release.apk
+./gradlew assembleFrameRelease     # or assembleAuburnRelease
+# -> app/build/outputs/apk/frame/release/app-frame-release.apk
 ```
 
 Every build is signed with the key in `keystore/`, so a Mac build installs over an earlier build with `adb install -r` and keeps the settings. This key is fine for a personal sideloaded app, but don't reuse it for anything published.
 
-`tools/build-without-gradle.sh` builds the same APK with only `aapt`, `javac`, `dx` and `apksigner`, for machines that can't reach Google's Maven repository.
+`tools/build-without-gradle.sh [frame|auburn]` builds the same APK with only `aapt`, `javac`, `dx` and `apksigner`, for machines that can't reach Google's Maven repository.
 
 ## Layout
 

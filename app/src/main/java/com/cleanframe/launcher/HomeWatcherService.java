@@ -232,7 +232,7 @@ public class HomeWatcherService extends AccessibilityService {
                 chosenOnCover();
                 AppCatalog.launch(ctx, app.pkg, app.label);
             }
-            @Override public void onForYou() { open(ForYouActivity.class); }
+            @Override public void onForYou() { if (Edition.FOR_YOU) open(ForYouActivity.class); }
             @Override public void onArtMode() { open(ArtModeActivity.class); }
             @Override public void onAllApps() { open(AllAppsActivity.class); }
             @Override public void onSettings() { open(SettingsActivity.class); }
@@ -256,7 +256,9 @@ public class HomeWatcherService extends AccessibilityService {
 
         ArtRepository repo = ArtRepository.get(this);
         // The cover is the first thing a Home press shows, so it picks the new painting.
-        final ArtRepository.Artwork a = HomeScreen.homeArtwork(this, repo, true);
+        final ArtRepository.Artwork a = Edition.FIXED_BACKGROUND != 0 ? null : HomeScreen.homeArtwork(this, repo, true);
+        if (Edition.FIXED_BACKGROUND != 0 && Prefs.homeBackgroundArt(this)) screen.showFixedBackground();
+        if (Football.enabled()) screen.showFootball();
         if (a != null && Prefs.homeBackgroundArt(this)) {
             repo.loadBitmap(a, new ArtRepository.BitmapCallback() {
                 @Override public void onBitmap(Bitmap b) {

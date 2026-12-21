@@ -51,6 +51,12 @@ final class ArtController implements ArtRepository.Listener {
         running = true;
         canvas.setDisplay(Prefs.artDisplay(context));
         plaque.setAlpha(0f);
+        if (Edition.FIXED_BACKGROUND != 0) {
+            // One fixed photo: no slideshow, no label, nothing to download.
+            canvas.setArtwork(HomeScreen.fixedBackground(context), false);
+            updateStatus();
+            return;
+        }
         repo.addListener(this);
         repo.ensureStocked();
         if (position < 0) {
@@ -77,6 +83,7 @@ final class ArtController implements ArtRepository.Listener {
     }
 
     void next() {
+        if (Edition.FIXED_BACKGROUND != 0) return;
         if (position + 1 < history.size()) {
             position++;
             show(history.get(position), true);
@@ -94,6 +101,7 @@ final class ArtController implements ArtRepository.Listener {
     }
 
     void previous() {
+        if (Edition.FIXED_BACKGROUND != 0) return;
         if (position > 0) {
             position--;
             show(history.get(position), true);
@@ -102,7 +110,7 @@ final class ArtController implements ArtRepository.Listener {
 
     /** Shows the plaque for a while (or keeps it, if set to always). */
     void revealPlaque() {
-        if (Prefs.PLAQUE_HIDDEN.equals(Prefs.plaque(context)) || !canvas.hasArtwork()) return;
+        if (Edition.FIXED_BACKGROUND != 0 || Prefs.PLAQUE_HIDDEN.equals(Prefs.plaque(context)) || !canvas.hasArtwork()) return;
         handler.removeCallbacks(hidePlaque);
         plaque.animate().alpha(1f).setDuration(500).start();
         if (!Prefs.PLAQUE_ALWAYS.equals(Prefs.plaque(context))) handler.postDelayed(hidePlaque, PLAQUE_BRIEF_MS);

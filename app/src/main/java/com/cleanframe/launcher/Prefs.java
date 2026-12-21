@@ -33,6 +33,9 @@ public final class Prefs {
     private static final String WEATHER_CODE = "weather_code";
     private static final String WEATHER_DAY = "weather_day";
     private static final String WEATHER_AT = "weather_at";
+    private static final String FOOTBALL_LINE = "football_line_";
+    private static final String FOOTBALL_AT = "football_at";
+    private static final String FOOTBALL_KICKOFF = "football_kickoff";
     private static final String LOCATION_LAT = "location_lat";
     private static final String LOCATION_LON = "location_lon";
     private static final String LOCATION_AT = "location_at";
@@ -139,15 +142,39 @@ public final class Prefs {
     public static boolean weatherOn(Context c) { return sp(c).getBoolean(WEATHER_ON, true); }
     public static void setWeatherOn(Context c, boolean v) { sp(c).edit().putBoolean(WEATHER_ON, v).apply(); }
 
-    public static float weatherTemp(Context c) { return sp(c).getFloat(WEATHER_TEMP, 0); }
-    public static int weatherCode(Context c) { return sp(c).getInt(WEATHER_CODE, 0); }
-    public static boolean weatherDay(Context c) { return sp(c).getBoolean(WEATHER_DAY, true); }
+    public static float weatherTemp(Context c) { return weatherTemp(c, 0); }
+    public static int weatherCode(Context c) { return weatherCode(c, 0); }
+    public static boolean weatherDay(Context c) { return weatherDay(c, 0); }
     /** Wall-clock time of the last successful weather fetch, or 0. */
-    public static long weatherAt(Context c) { return sp(c).getLong(WEATHER_AT, 0); }
+    public static long weatherAt(Context c) { return weatherAt(c, 0); }
 
-    public static void setWeather(Context c, float temp, int code, boolean day) {
-        sp(c).edit().putFloat(WEATHER_TEMP, temp).putInt(WEATHER_CODE, code).putBoolean(WEATHER_DAY, day)
-                .putLong(WEATHER_AT, System.currentTimeMillis()).apply();
+    public static void setWeather(Context c, float temp, int code, boolean day) { setWeather(c, 0, temp, code, day); }
+
+    /**
+     * The same readings for each of {@link Edition#WEATHER_PLACES}, by index. Place 0 shares
+     * the keys of the single located reading.
+     */
+    private static String place(String key, int place) { return place == 0 ? key : key + "_" + place; }
+    public static float weatherTemp(Context c, int place) { return sp(c).getFloat(place(WEATHER_TEMP, place), 0); }
+    public static int weatherCode(Context c, int place) { return sp(c).getInt(place(WEATHER_CODE, place), 0); }
+    public static boolean weatherDay(Context c, int place) { return sp(c).getBoolean(place(WEATHER_DAY, place), true); }
+    public static long weatherAt(Context c, int place) { return sp(c).getLong(place(WEATHER_AT, place), 0); }
+
+    public static void setWeather(Context c, int place, float temp, int code, boolean day) {
+        sp(c).edit().putFloat(place(WEATHER_TEMP, place), temp).putInt(place(WEATHER_CODE, place), code)
+                .putBoolean(place(WEATHER_DAY, place), day)
+                .putLong(place(WEATHER_AT, place), System.currentTimeMillis()).apply();
+    }
+
+    /** Football summary lines and when they were fetched; see {@link Football}. */
+    public static String footballLine(Context c, int line) { return sp(c).getString(FOOTBALL_LINE + line, ""); }
+    public static long footballAt(Context c) { return sp(c).getLong(FOOTBALL_AT, 0); }
+    public static long footballKickoff(Context c) { return sp(c).getLong(FOOTBALL_KICKOFF, 0); }
+
+    public static void setFootball(Context c, String record, String next, long kickoff) {
+        sp(c).edit().putString(FOOTBALL_LINE + 0, record).putString(FOOTBALL_LINE + 1, next)
+                .putLong(FOOTBALL_KICKOFF, kickoff)
+                .putLong(FOOTBALL_AT, System.currentTimeMillis()).apply();
     }
 
     /** Approximate location from the TV's internet address, used only for the weather. */

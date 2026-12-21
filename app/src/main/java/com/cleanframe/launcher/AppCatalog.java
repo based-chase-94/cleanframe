@@ -37,8 +37,20 @@ public final class AppCatalog {
             component = new ComponentName(info.packageName, info.name);
         }
 
+        /** A Home row for an app that isn't installed yet (fixed Home only). */
+        AppEntry(String pkg, String label) {
+            info = null;
+            this.pkg = pkg;
+            this.label = label;
+            component = null;
+            bannerLoaded = true;
+        }
+
+        /** False for a row standing in for an app that isn't installed. */
+        public boolean installed() { return info != null; }
+
         public Drawable icon(PackageManager pm) {
-            if (icon == null) icon = info.loadIcon(pm);
+            if (icon == null && info != null) icon = info.loadIcon(pm);
             return icon;
         }
 
@@ -55,33 +67,21 @@ public final class AppCatalog {
 
     /** Label prefix of the Family Videos app, which always sits at the bottom of Home. */
     static final String FAMILY_VIDEOS = "family videos";
+    /** Family Videos' package name. */
+    static final String FAMILY_VIDEOS_PKG = "app.hawesfamily.tv";
 
-    /**
-     * Default Home, in this order. Each entry is a set of label prefixes, then package names
-     * to try if the label does not match (Fire OS builds name some of these differently).
-     */
-    private static final String[][] DEFAULT_HOME = {
-            {"youtube", "com.amazon.firetv.youtube", "com.google.android.youtube.tv"},
-            {"prime video", "com.amazon.avod", "com.amazon.amazonvideo.livingroom", "com.amazon.avod.thirdpartyclient"},
-            {"wow", "com.wowpresentsplus.firetv", "com.wowpresentsplus.androidtv"},
-            {"hulu", "com.hulu.livingroomplus", "com.hulu.plus"},
-            {"paramount", "com.cbs.ott", "com.cbs.app"},
-            {"netflix", "com.netflix.ninja", "com.netflix.mediaclient"},
-            {"tubi", "com.tubitv.ott", "com.tubitv"},
-            {"crunchyroll", "com.crunchyroll.crunchyroid"},
-            // Chase's own sideloaded app; its package isn't settled, so it's matched by name.
-            {FAMILY_VIDEOS},
-    };
+    /** Default Home, in order; see {@link Edition#DEFAULT_HOME}. */
+    private static final String[][] DEFAULT_HOME = Edition.DEFAULT_HOME;
 
     static boolean isFamilyVideos(AppEntry a) {
-        return a.label.toLowerCase(Locale.US).startsWith(FAMILY_VIDEOS);
+        return FAMILY_VIDEOS_PKG.equals(a.pkg) || a.label.toLowerCase(Locale.US).startsWith(FAMILY_VIDEOS);
     }
 
     /** Home holds at most this many apps; five show at a time and the rest scroll. */
     public static final int HOME_MAX = 12;
 
-    /** Defaults that Home already had before Tubi and Crunchyroll joined, see {@link #addNewDefaults}. */
-    private static final String[] FIRST_DEFAULTS = {"youtube", "prime video", "hulu", "paramount"};
+    /** Defaults that Home already had before later ones joined, see {@link #addNewDefaults}. */
+    private static final String[] FIRST_DEFAULTS = Edition.FIRST_DEFAULTS;
 
     private AppCatalog() {}
 
@@ -118,6 +118,23 @@ public final class AppCatalog {
         for (String[] want : DEFAULT_HOME) {
             AppEntry best = find(apps, want, out);
             if (best != null && out.size() < HOME_MAX) out.add(best.pkg);
+        }
+        return out;
+    }
+
+    /**
+     * The fixed Home ({@link Edition#FIXED_HOME_NAMES}): every default in order, using a
+     * stand-in row for any app that isn't installed yet.
+     */
+    public static List<AppEntry> fixedHome(List<AppEntry> apps) {
+        List<AppEntry> out = new ArrayList<>();
+        List<String> taken = new ArrayList<>();
+        for (int i = 0; i < DEFAULT_HOME.length; i++) {
+            String[] want = DEFAULT_HOME[i];
+            AppEntry a = find(apps, want, taken);
+            if (a == null) a = new AppEntry(want.length > 1 ? want[1] : want[0], Edition.FIXED_HOME_NAMES[i]);
+            taken.add(a.pkg);
+            out.add(a);
         }
         return out;
     }
@@ -212,9 +229,37 @@ public final class AppCatalog {
                 return true;
             }
         } catch (Exception ignored) {
-            // Fall through to the toast.
+            // Fall through to the store, then the toast.
         }
-        Toast.makeText(c, "Couldn't open " + (label == null ? pkg : label), Toast.LENGTH_SHORT).show();
+        if (!isInstalled(c, pkg) && !FAMILY_VIDEOS_PKG.equals(pkg) && openStore(c, pkg)) return true;
+        String name = label == null ? pkg : label;
+        Toast.makeText(c, isInstalled(c, pkg) ? "Couldn't open " + name : name + " isn't installed yet",
+                Toast.LENGTH_SHORT).show();
+        return false;
+    }
+
+    static boolean isInstalled(Context c, String pkg) {
+        try {
+            c.getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    /** Opens the app's page in the Amazon Appstore, or Google Play where there is no Appstore. */
+    private static boolean openStore(Context c, String pkg) {
+        String[] uris = {"amzn://apps/android?p=" + pkg, "market://details?id=" + pkg};
+        for (String uri : uris) {
+            Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                if (i.resolveActivity(c.getPackageManager()) == null) continue;
+                c.startActivity(i);
+                return true;
+            } catch (Exception ignored) {
+                // Try the next store.
+            }
+        }
         return false;
     }
 }

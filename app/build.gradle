@@ -7,12 +7,28 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.cleanframe.launcher'
         // Fire OS 7 is Android 9 (API 28). Target it directly; nothing here goes to an app store.
         minSdk 25
         targetSdk 28
-        versionCode 18
-        versionName '1.0.17'
+    }
+
+    // Two editions from one codebase. Each is its own app (its own applicationId), so both can
+    // be installed side by side. What differs is in src/<flavor>/java/.../Edition.java and
+    // src/<flavor>/res. tools/build-without-gradle.sh reads these blocks too.
+    flavorDimensions 'edition'
+    productFlavors {
+        frame {
+            dimension 'edition'
+            applicationId 'com.cleanframe.launcher'
+            versionCode 18
+            versionName '1.0.17'
+        }
+        auburn {
+            dimension 'edition'
+            applicationId 'com.cleanframe.auburn'
+            versionCode 1
+            versionName 'auburn-1.0.0'
+        }
     }
 
     // One shared key so APKs built on the Mac and in CI can upgrade each other in place.
