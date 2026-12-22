@@ -87,6 +87,41 @@ final class Football {
         return Info.fromJson(Prefs.footballJson(c));
     }
 
+    /** Whole calendar days from today to {@code time}, in the TV's time zone; 0 on the day itself. */
+    static int daysUntil(long time) {
+        Calendar now = Calendar.getInstance();
+        Calendar then = Calendar.getInstance();
+        then.setTimeInMillis(time);
+        long diff = startOfDay(then) - startOfDay(now);
+        return (int) Math.max(0, Math.round(diff / (24 * 3_600_000.0)));
+    }
+
+    private static long startOfDay(Calendar c) {
+        Calendar d = (Calendar) c.clone();
+        d.set(Calendar.HOUR_OF_DAY, 0);
+        d.set(Calendar.MINUTE, 0);
+        d.set(Calendar.SECOND, 0);
+        d.set(Calendar.MILLISECOND, 0);
+        return d.getTimeInMillis();
+    }
+
+    /**
+     * The Saturday before Labor Day (the first Monday of September), when most seasons open,
+     * this year or, once that has passed, next year. Only a placeholder until ESPN lists the
+     * real opener.
+     */
+    static long usualOpener() {
+        Calendar now = Calendar.getInstance();
+        for (int year = now.get(Calendar.YEAR); ; year++) {
+            Calendar d = Calendar.getInstance();
+            d.clear();
+            d.set(year, Calendar.SEPTEMBER, 1, 12, 0);
+            while (d.get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY) d.add(Calendar.DAY_OF_MONTH, 1);
+            d.add(Calendar.DAY_OF_MONTH, -2);
+            if (d.getTimeInMillis() > now.getTimeInMillis()) return d.getTimeInMillis();
+        }
+    }
+
     /** "Wed, Dec 30 · 11:30 AM", or "Wed, Dec 30 · Time TBA". */
     static String when(Info i) {
         Date d = new Date(i.kickoff);
@@ -146,6 +181,8 @@ final class Football {
                 int year = Calendar.getInstance().get(Calendar.YEAR);
                 for (int season = year; game == null && season <= year + 1; season++) game = firstUpcoming(id, season);
                 info.kind = game == null ? Info.OVER : Info.OPENER;
+                // With no opener listed yet, count down to the usual first Saturday of the season.
+                if (game == null) info.kickoff = usualOpener();
             }
             if (game != null) {
                 info.event = headline(game);

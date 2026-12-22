@@ -39,6 +39,10 @@ final class Edition {
 
     /** ESPN college football team id for the record and next game, or null for none. */
     static final String FOOTBALL_TEAM = "2";
+    /** A team picture shown beside the record in place of the team name, or 0 for the name. */
+    static final int FOOTBALL_ICON = R.drawable.auburn_helmet;
+    /** "Days until ___" in the offseason countdown. */
+    static final String FOOTBALL_SEASON_NAME = "Auburn Football";
     static final String FOOTBALL_NAME = "Auburn Tigers";
 
     /** App names and titles: Graduate, a varsity slab. */
