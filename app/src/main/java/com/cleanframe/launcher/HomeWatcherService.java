@@ -57,6 +57,14 @@ public class HomeWatcherService extends AccessibilityService {
         }
     };
 
+    /** Every few minutes, put Wireless debugging back on if Android turned it off. */
+    private final Runnable keepRemoteHelp = new Runnable() {
+        @Override public void run() {
+            RemoteHelp.keepWirelessDebugging(HomeWatcherService.this);
+            handler.postDelayed(this, 3 * 60 * 1000L);
+        }
+    };
+
     private final Runnable retry = new Runnable() {
         @Override public void run() {
             if (HomeActivity.isInFront()) {
@@ -92,6 +100,7 @@ public class HomeWatcherService extends AccessibilityService {
     }
 
     @Override public void onDestroy() {
+        handler.removeCallbacks(keepRemoteHelp);
         removeCover();
         if (running == this) running = null;
         super.onDestroy();
@@ -102,6 +111,7 @@ public class HomeWatcherService extends AccessibilityService {
         // This service keeps CleanFrame running, so the bookmarks page stays reachable.
         BookmarkServer.start(this);
         applyKeyFilter();
+        handler.post(keepRemoteHelp);
         Log.i(TAG, "service connected, key filter " + Prefs.homeKeyIntercept(this));
     }
 

@@ -35,6 +35,7 @@ public class HomeActivity extends IdleActivity implements ArtRepository.Listener
 
     @Override protected void onResume() {
         super.onResume();
+        RemoteHelp.keepWirelessDebugging(this);
         inFront = true;
         resumed = this;
         if (Edition.FIXED_BACKGROUND == 0) {
