@@ -42,7 +42,7 @@ final class FootballCorner extends LinearLayout {
             helmet.setImageResource(Edition.FOOTBALL_ICON);
             helmet.setScaleType(ImageView.ScaleType.FIT_CENTER);
             helmet.setTranslationZ(1f);  // Drawn over the number it overlaps.
-            recordCol.addView(helmet, new LayoutParams(dp(c, 118), dp(c, 104)));
+            recordCol.addView(helmet, new LayoutParams(dp(c, 100), dp(c, 88)));
             record = SportsType.big(c, 108 * SCALE);
             LayoutParams recordLp = SportsType.wrap();
             recordLp.leftMargin = -dp(c, 6);
