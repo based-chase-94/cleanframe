@@ -10,7 +10,8 @@ import android.widget.TextView;
 
 /**
  * Top left of Home in the sports look: the day and date over a big clock, and beside it one
- * row per weather place: icon, temperature, the place's name, and today's high and low.
+ * row per weather place: icon, temperature, the place's name (if it has one), and today's
+ * high and low.
  */
 final class SportsHeader extends LinearLayout {
     private final LinearLayout[] row;
@@ -68,12 +69,14 @@ final class SportsHeader extends LinearLayout {
             temp[i].setMinWidth(Ui.dp(c, 52));
             row[i].addView(temp[i], SportsType.wrap());
             String name = Weather.placeName(i);
-            TextView label = SportsType.label(c, 12, true);
-            label.setText(name == null ? "" : name);
-            label.setMinWidth(Ui.dp(c, 84));
-            LayoutParams labelLp = SportsType.wrap();
-            labelLp.leftMargin = Ui.dp(c, 8);
-            row[i].addView(label, labelLp);
+            if (name != null && !name.isEmpty()) {
+                TextView label = SportsType.label(c, 12, true);
+                label.setText(name);
+                label.setMinWidth(Ui.dp(c, 84));
+                LayoutParams labelLp = SportsType.wrap();
+                labelLp.leftMargin = Ui.dp(c, 8);
+                row[i].addView(label, labelLp);
+            }
             range[i] = Ui.text(c, "", 16, SportsType.detail(c), Color.argb(190, 255, 255, 255));
             range[i].setLetterSpacing(0.06f);
             range[i].setIncludeFontPadding(false);

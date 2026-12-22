@@ -2,8 +2,8 @@ package com.cleanframe.launcher;
 
 /**
  * What differs between builds of CleanFrame. This is the Auburn edition for Chase's parents:
- * one stadium photo instead of museum art, a fixed list of six apps, weather for home and
- * Denver, and the Auburn Tigers' record and next game.
+ * one stadium photo instead of museum art, a fixed list of six apps, the weather at home,
+ * and the Auburn Tigers' record and next game.
  */
 final class Edition {
     /** A bundled photo shown behind Home and in art mode instead of museum art, or 0 for museum art. */
@@ -31,10 +31,9 @@ final class Edition {
      */
     static final String[] FIXED_HOME_NAMES = {"YouTube TV", "Netflix", "YouTube", "Hulu", "Paramount+", "Family Videos"};
 
-    /** Weather places as {name, latitude, longitude}, or null to locate the TV by its internet address. */
+    /** Weather places as {name, latitude, longitude} (an empty name shows no label), or null to locate the TV by its internet address. */
     static final String[][] WEATHER_PLACES = {
-            {"Jackson", "33.325", "-81.790"},   // ZIP 29831, Jackson SC (home)
-            {"Denver", "39.731", "-104.952"},   // ZIP 80206, Cherry Creek, Denver
+            {"", "33.325", "-81.790"},   // ZIP 29831, Jackson SC (home); shown without a name
     };
 
     /** ESPN college football team id for the record and next game, or null for none. */
