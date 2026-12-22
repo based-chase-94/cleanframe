@@ -32,39 +32,9 @@ final class FootballCorner extends LinearLayout {
         super(c);
         setOrientation(HORIZONTAL);
         setGravity(Gravity.BOTTOM);
+        setClipChildren(false);
 
-        // The record: the team's picture overlapping its left edge, or the team name above it.
-        recordCol = new LinearLayout(c);
-        if (Edition.FOOTBALL_ICON != 0) {
-            recordCol.setOrientation(HORIZONTAL);
-            recordCol.setGravity(Gravity.BOTTOM);
-            ImageView helmet = new ImageView(c);
-            helmet.setImageResource(Edition.FOOTBALL_ICON);
-            helmet.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            helmet.setTranslationZ(1f);  // Drawn over the number it overlaps.
-            recordCol.addView(helmet, new LayoutParams(dp(c, 100), dp(c, 88)));
-            record = SportsType.big(c, 108 * SCALE);
-            LayoutParams recordLp = SportsType.wrap();
-            recordLp.leftMargin = -dp(c, 6);
-            recordCol.addView(record, recordLp);
-        } else {
-            recordCol.setOrientation(VERTICAL);
-            TextView team = SportsType.label(c, 14 * SCALE, false);
-            team.setText(Edition.FOOTBALL_NAME);
-            recordCol.addView(team, SportsType.wrap());
-            record = SportsType.big(c, 80 * SCALE);
-            recordCol.addView(record, SportsType.wrapTop(c, 6 * SCALE));
-        }
-        LayoutParams recordColLp = SportsType.wrap();
-        recordColLp.rightMargin = dp(c, SportsType.GAP);
-        addView(recordCol, recordColLp);
-
-        // The offseason count, the same height as the record.
-        days = SportsType.big(c, 108 * SCALE);
-        LayoutParams daysLp = SportsType.wrap();
-        daysLp.rightMargin = dp(c, 28);
-        addView(days, daysLp);
-
+        // The next game: billing, opponent, kickoff. Its bottom is the kickoff line's baseline.
         LinearLayout next = SportsType.column(c);
         label = SportsType.label(c, 14 * SCALE, true);
         next.addView(label, SportsType.wrap());
@@ -76,9 +46,63 @@ final class FootballCorner extends LinearLayout {
         detail.setLetterSpacing(0.08f);
         detail.setIncludeFontPadding(false);
         Ui.shadow(detail);
-        next.addView(detail, SportsType.wrapTop(c, 4 * SCALE));
+        LayoutParams detailLp = SportsType.onBaseline(detail);
+        detailLp.topMargin = Ui.dp(c, 4 * SCALE);
+        next.addView(detail, detailLp);
+
+        // How tall that block looks: from the top of the billing's capitals to the kickoff baseline.
+        int block = SportsType.lineHeight(label) - SportsType.aboveCaps(label)
+                + Ui.dp(c, 6 * SCALE) + SportsType.lineHeight(headline)
+                + Ui.dp(c, 4 * SCALE) + SportsType.lineHeight(detail) - SportsType.descent(detail);
+
+        // The record: the team's picture overlapping its left edge, or the team name above it.
+        // Its digits stand exactly as tall as the block beside them, on the same baseline.
+        recordCol = new LinearLayout(c);
+        recordCol.setClipChildren(false);
+        if (Edition.FOOTBALL_ICON != 0) {
+            recordCol.setOrientation(HORIZONTAL);
+            recordCol.setGravity(Gravity.BOTTOM);
+            ImageView helmet = new ImageView(c);
+            helmet.setImageResource(Edition.FOOTBALL_ICON);
+            helmet.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            helmet.setAdjustViewBounds(true);
+            helmet.setTranslationZ(1f);  // Drawn over the number it overlaps.
+            int helmetH = Math.round(block * 0.92f);
+            recordCol.addView(helmet, new LayoutParams(Math.round(helmetH * 400f / 353f), helmetH));
+            record = bigAsTall(c, block);
+            LayoutParams recordLp = SportsType.onBaseline(record);
+            recordLp.leftMargin = -dp(c, 6);
+            recordCol.addView(record, recordLp);
+        } else {
+            recordCol.setOrientation(VERTICAL);
+            TextView team = SportsType.label(c, 14 * SCALE, false);
+            team.setText(Edition.FOOTBALL_NAME);
+            recordCol.addView(team, SportsType.wrap());
+            record = SportsType.big(c, 80 * SCALE);
+            LayoutParams recordLp = SportsType.onBaseline(record);
+            recordLp.topMargin = Ui.dp(c, 6 * SCALE);
+            recordCol.addView(record, recordLp);
+        }
+        LayoutParams recordColLp = SportsType.wrap();
+        recordColLp.rightMargin = dp(c, SportsType.GAP);
+        addView(recordCol, recordColLp);
+
+        // The offseason count, the same height as the record.
+        days = bigAsTall(c, block);
+        LayoutParams daysLp = SportsType.onBaseline(days);
+        daysLp.rightMargin = dp(c, 28);
+        addView(days, daysLp);
+
         addView(next, SportsType.wrap());
         setVisibility(GONE);
+    }
+
+    /** A big number whose digits are {@code px} tall. */
+    private static TextView bigAsTall(Context c, int px) {
+        TextView t = SportsType.big(c, 100);
+        float scale = px / (float) Math.max(1, SportsType.capHeight(t));
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * scale);
+        return t;
     }
 
     private static int dp(Context c, float designDp) {

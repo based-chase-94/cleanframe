@@ -38,6 +38,42 @@ final class SportsType {
         return t;
     }
 
+    /**
+     * Space the font keeps below the baseline, in px. Giving a view this much negative bottom
+     * margin makes its bottom edge the baseline, so lines in different faces and sizes can be
+     * lined up by their bottoms.
+     */
+    static int descent(TextView t) {
+        return Math.round(t.getPaint().getFontMetrics().descent);
+    }
+
+    /** Space between the top of the line box and the top of capital letters, in px. */
+    static int aboveCaps(TextView t) {
+        android.graphics.Rect r = new android.graphics.Rect();
+        t.getPaint().getTextBounds("H", 0, 1, r);
+        return Math.round(-t.getPaint().getFontMetrics().ascent + r.top);
+    }
+
+    /** Height of capitals (and lining digits), in px. */
+    static int capHeight(TextView t) {
+        android.graphics.Rect r = new android.graphics.Rect();
+        t.getPaint().getTextBounds("8", 0, 1, r);
+        return -r.top;
+    }
+
+    /** Height of the line box without font padding, in px. */
+    static int lineHeight(TextView t) {
+        android.graphics.Paint.FontMetrics fm = t.getPaint().getFontMetrics();
+        return Math.round(fm.descent - fm.ascent);
+    }
+
+    /** Layout params that put a view's baseline on the bottom of its slot. */
+    static LinearLayout.LayoutParams onBaseline(TextView t) {
+        LinearLayout.LayoutParams lp = wrap();
+        lp.bottomMargin = -descent(t);
+        return lp;
+    }
+
     /** Space between columns, in dp; there are no rules or bars, only this gap. */
     static final float GAP = 52;
 
@@ -46,6 +82,7 @@ final class SportsType {
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(android.view.Gravity.BOTTOM | android.view.Gravity.START);
+        col.setClipChildren(false);
         return col;
     }
 
