@@ -33,6 +33,7 @@ final class FootballCorner extends LinearLayout {
         setOrientation(HORIZONTAL);
         setGravity(Gravity.BOTTOM);
         setClipChildren(false);
+        setBaselineAligned(false);  // Lines are placed on their baselines by margins instead.
 
         // The next game: billing, opponent, kickoff. Its bottom is the kickoff line's baseline.
         LinearLayout next = SportsType.column(c);
@@ -59,6 +60,7 @@ final class FootballCorner extends LinearLayout {
         // Its digits stand exactly as tall as the block beside them, on the same baseline.
         recordCol = new LinearLayout(c);
         recordCol.setClipChildren(false);
+        recordCol.setBaselineAligned(false);
         if (Edition.FOOTBALL_ICON != 0) {
             recordCol.setOrientation(HORIZONTAL);
             recordCol.setGravity(Gravity.BOTTOM);

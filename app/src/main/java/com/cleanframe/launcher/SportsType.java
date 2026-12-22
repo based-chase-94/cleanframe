@@ -67,7 +67,10 @@ final class SportsType {
         return Math.round(fm.descent - fm.ascent);
     }
 
-    /** Layout params that put a view's baseline on the bottom of its slot. */
+    /**
+     * Layout params that put a view's baseline on the bottom of its slot. The parent must have
+     * baseline alignment off, or LinearLayout moves the view down by its descent again.
+     */
     static LinearLayout.LayoutParams onBaseline(TextView t) {
         LinearLayout.LayoutParams lp = wrap();
         lp.bottomMargin = -descent(t);

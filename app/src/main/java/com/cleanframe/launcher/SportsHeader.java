@@ -24,6 +24,7 @@ final class SportsHeader extends LinearLayout {
         setOrientation(HORIZONTAL);
         setGravity(Gravity.BOTTOM);
         setClipChildren(false);
+        setBaselineAligned(false);  // Lines are placed on their baselines by margins instead.
 
         LinearLayout timeCol = SportsType.column(c);
         TextClock date = new TextClock(c);
@@ -35,6 +36,7 @@ final class SportsHeader extends LinearLayout {
         clockLine.setOrientation(HORIZONTAL);
         clockLine.setGravity(Gravity.BOTTOM);
         clockLine.setClipChildren(false);
+        clockLine.setBaselineAligned(false);
         TextClock clock = new TextClock(c);
         clock.setFormat12Hour("h:mm");
         clock.setFormat24Hour("H:mm");
@@ -62,6 +64,7 @@ final class SportsHeader extends LinearLayout {
             row[i].setOrientation(HORIZONTAL);
             row[i].setGravity(Gravity.BOTTOM);
             row[i].setClipChildren(false);
+            row[i].setBaselineAligned(false);
             icon[i] = new ImageView(c);
             icon[i].setScaleType(ImageView.ScaleType.FIT_CENTER);
             temp[i] = SportsType.big(c, 40);
