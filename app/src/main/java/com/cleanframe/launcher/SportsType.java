@@ -9,8 +9,7 @@ import android.widget.TextView;
 
 /**
  * Shared pieces of the "lower third" look used by {@link SportsHeader} and {@link FootballCorner}:
- * an accent bar, thin dividers, letter-spaced labels and big condensed numbers, like a
- * broadcast score bug.
+ * letter-spaced labels over big condensed numbers, in columns separated only by space.
  */
 final class SportsType {
     private SportsType() {}
@@ -39,32 +38,8 @@ final class SportsType {
         return t;
     }
 
-    /** The accent bar at the start of a block. */
-    static View bar(Context c) {
-        View v = new View(c);
-        v.setBackgroundColor(Edition.ACCENT);
-        return v;
-    }
-
-    static LinearLayout.LayoutParams barParams(Context c) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(c, 6), LinearLayout.LayoutParams.MATCH_PARENT);
-        lp.rightMargin = Ui.dp(c, 16);
-        return lp;
-    }
-
-    /** A thin vertical divider between columns. */
-    static View divider(Context c) {
-        View v = new View(c);
-        v.setBackgroundColor(Color.argb(77, 255, 255, 255));
-        return v;
-    }
-
-    static LinearLayout.LayoutParams dividerParams(Context c, float marginDp) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Math.max(1, Ui.dp(c, 1)), LinearLayout.LayoutParams.MATCH_PARENT);
-        lp.leftMargin = Ui.dp(c, marginDp);
-        lp.rightMargin = Ui.dp(c, marginDp);
-        return lp;
-    }
+    /** Space between columns, in dp; there are no rules or bars, only this gap. */
+    static final float GAP = 52;
 
     /** A column whose lines sit on its bottom edge, so neighbouring columns share a baseline. */
     static LinearLayout column(Context c) {

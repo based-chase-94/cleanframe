@@ -8,8 +8,8 @@ import android.widget.TextClock;
 import android.widget.TextView;
 
 /**
- * Top left of Home in the lower-third look: an accent bar, the day and date over a big clock,
- * then each weather place, its name over an icon and the temperature.
+ * Top left of Home in the lower-third look: the day and date over a big clock, then each
+ * weather place, its name over an icon and the temperature, spaced apart with no rules.
  */
 final class SportsHeader extends LinearLayout {
     private static final float BIG_SP = 58;
@@ -17,13 +17,10 @@ final class SportsHeader extends LinearLayout {
     private final LinearLayout[] placeCol;
     private final ImageView[] icon;
     private final TextView[] temp;
-    private final android.view.View[] divider;
 
     SportsHeader(Context c) {
         super(c);
         setOrientation(HORIZONTAL);
-        addView(SportsType.bar(c), SportsType.barParams(c));
-
         LinearLayout timeCol = SportsType.column(c);
         TextClock date = new TextClock(c);
         date.setFormat12Hour("EEE \u00b7 MMM d");
@@ -53,10 +50,7 @@ final class SportsHeader extends LinearLayout {
         placeCol = new LinearLayout[n];
         icon = new ImageView[n];
         temp = new TextView[n];
-        divider = new android.view.View[n];
         for (int i = 0; i < n; i++) {
-            divider[i] = SportsType.divider(c);
-            addView(divider[i], SportsType.dividerParams(c, 20));
             placeCol[i] = SportsType.column(c);
             String name = Weather.placeName(i);
             if (name != null) {
@@ -76,7 +70,9 @@ final class SportsHeader extends LinearLayout {
             temp[i] = SportsType.big(c, BIG_SP);
             row.addView(temp[i], SportsType.wrap());
             placeCol[i].addView(row, SportsType.wrapTop(c, 6));
-            addView(placeCol[i], SportsType.wrap());
+            LayoutParams colLp = SportsType.wrap();
+            colLp.leftMargin = Ui.dp(c, SportsType.GAP);
+            addView(placeCol[i], colLp);
         }
         showWeather();
     }
@@ -98,7 +94,6 @@ final class SportsHeader extends LinearLayout {
             Weather.Now w = Weather.current(getContext(), i);
             int v = w == null ? GONE : VISIBLE;
             placeCol[i].setVisibility(v);
-            divider[i].setVisibility(v);
             if (w == null) continue;
             icon[i].setImageResource(w.icon);
             temp[i].setText(w.fahrenheit + "\u00b0");

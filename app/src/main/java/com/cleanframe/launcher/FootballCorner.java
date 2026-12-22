@@ -1,17 +1,15 @@
 package com.cleanframe.launcher;
 
 import android.content.Context;
-import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
  * Bottom right of Home: the team's record and next game as a broadcast-style lower third.
- * An accent bar, the team name over a big record, a divider, then a label line (next game
+ * The team name over a big record, then, after a gap, a label line (next game
  * and its billing), the opponent or live score in big type, and the kickoff.
  */
 final class FootballCorner extends LinearLayout {
-    private final View recordDivider;
     private final LinearLayout recordCol;
     private final TextView record;
     private final TextView label;
@@ -21,17 +19,16 @@ final class FootballCorner extends LinearLayout {
     FootballCorner(Context c) {
         super(c);
         setOrientation(HORIZONTAL);
-        addView(SportsType.bar(c), SportsType.barParams(c));
-
         recordCol = SportsType.column(c);
         TextView team = SportsType.label(c, 14, false);
         team.setText(Edition.FOOTBALL_NAME);
         recordCol.addView(team, SportsType.wrap());
-        record = SportsType.big(c, 92);
+        // Sized so its column is as tall as the next-game column and the labels line up.
+        record = SportsType.big(c, 80);
         recordCol.addView(record, SportsType.wrapTop(c, 6));
-        addView(recordCol, SportsType.wrap());
-        recordDivider = SportsType.divider(c);
-        addView(recordDivider, SportsType.dividerParams(c, 22));
+        LayoutParams recordLp = SportsType.wrap();
+        recordLp.rightMargin = Ui.dp(c, SportsType.GAP);
+        addView(recordCol, recordLp);
 
         LinearLayout next = SportsType.column(c);
         label = SportsType.label(c, 14, true);
@@ -58,7 +55,6 @@ final class FootballCorner extends LinearLayout {
         setVisibility(VISIBLE);
         boolean hasRecord = i.record != null;
         recordCol.setVisibility(hasRecord ? VISIBLE : GONE);
-        recordDivider.setVisibility(hasRecord ? VISIBLE : GONE);
         record.setText(hasRecord ? i.record : "");
 
         String event = i.event == null ? "" : "  \u00b7  " + i.event;
