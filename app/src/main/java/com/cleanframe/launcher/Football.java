@@ -87,26 +87,6 @@ final class Football {
         return Info.fromJson(Prefs.footballJson(c));
     }
 
-    /** "Today", "Tomorrow", "In 9 days" until kickoff, by calendar days in the TV's time zone. */
-    static String countdown(long kickoff) {
-        Calendar now = Calendar.getInstance();
-        Calendar k = Calendar.getInstance();
-        k.setTimeInMillis(kickoff);
-        long days = (startOfDay(k) - startOfDay(now) + 12 * 3_600_000L) / (24 * 3_600_000L);
-        if (days <= 0) return "Today";
-        if (days == 1) return "Tomorrow";
-        return "In " + days + " days";
-    }
-
-    private static long startOfDay(Calendar c) {
-        Calendar d = (Calendar) c.clone();
-        d.set(Calendar.HOUR_OF_DAY, 0);
-        d.set(Calendar.MINUTE, 0);
-        d.set(Calendar.SECOND, 0);
-        d.set(Calendar.MILLISECOND, 0);
-        return d.getTimeInMillis();
-    }
-
     /** "Wed, Dec 30 · 11:30 AM", or "Wed, Dec 30 · Time TBA". */
     static String when(Info i) {
         Date d = new Date(i.kickoff);

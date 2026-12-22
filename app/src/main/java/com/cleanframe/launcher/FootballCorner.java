@@ -7,8 +7,8 @@ import android.widget.TextView;
 
 /**
  * Bottom right of Home: the team's record and next game as a broadcast-style lower third.
- * An accent bar, the team name over a big record, a divider, then a label line (next game,
- * its billing and a countdown), the opponent or live score in big type, and the kickoff.
+ * An accent bar, the team name over a big record, a divider, then a label line (next game
+ * and its billing), the opponent or live score in big type, and the kickoff.
  */
 final class FootballCorner extends LinearLayout {
     private final View recordDivider;
@@ -67,11 +67,11 @@ final class FootballCorner extends LinearLayout {
             headline.setText(i.score);
             detail.setText(i.opponent);
         } else if (Football.Info.NEXT.equals(i.kind)) {
-            label.setText("Next" + event + "  \u00b7  " + Football.countdown(i.kickoff));
+            label.setText("Next" + event);
             headline.setText(i.opponent);
             detail.setText(Football.when(i));
         } else if (Football.Info.OPENER.equals(i.kind)) {
-            label.setText("Season over  \u00b7  opener  \u00b7  " + Football.countdown(i.kickoff));
+            label.setText("Season over  \u00b7  opener");
             headline.setText(i.opponent);
             detail.setText(Football.when(i));
         } else {
