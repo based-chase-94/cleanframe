@@ -196,6 +196,21 @@ public class SettingsActivity extends IdleActivity {
 
         }
 
+        section("TV");
+        rows.add(new Row("TV settings", new Value() {
+            @Override public String get() { return "Picture, sound, inputs, Wi-Fi"; }
+        }, new Runnable() {
+            @Override public void run() { openTvSettings(); }
+        }));
+
+        if (isSystemHome()) {
+            section("About");
+            rows.add(new Row(getString(R.string.app_name), new Value() {
+                @Override public String get() { return "Version " + versionName(); }
+            }, null));
+            return;
+        }
+
         section("Home button");
         rows.add(new Row("Home button opens " + getString(R.string.app_name), new Value() {
             @Override public String get() {
@@ -241,6 +256,21 @@ public class SettingsActivity extends IdleActivity {
         rows.add(new Row(getString(R.string.app_name), new Value() {
             @Override public String get() { return "Version " + versionName(); }
         }, null));
+    }
+
+    /** True when this app is the TV's real home screen (Google TV with its launcher turned off). */
+    private boolean isSystemHome() {
+        Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+        android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(home, 0);
+        return ri != null && ri.activityInfo != null && getPackageName().equals(ri.activityInfo.packageName);
+    }
+
+    private void openTvSettings() {
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "TV settings are not available", android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void section(String title) {
