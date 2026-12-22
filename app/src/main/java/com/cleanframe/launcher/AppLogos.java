@@ -49,6 +49,7 @@ final class AppLogos {
 
     /** The app's white logo, or null if none could be made. */
     static Drawable logo(Context c, AppCatalog.AppEntry app) {
+        if (TvInputs.isInput(app.pkg)) return c.getDrawable(R.drawable.logo_disc);
         String label = app.label.toLowerCase(Locale.US);
         for (int i = 0; i < KNOWN.length; i++) {
             boolean match = label.startsWith(KNOWN[i][0]);
