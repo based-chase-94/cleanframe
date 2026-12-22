@@ -177,6 +177,8 @@ final class HomeScreen extends FrameLayout {
         timeLp.setMargins(Ui.dp(c, 64), Ui.dp(c, CONTROL_TOP), 0, 0);
         if (Edition.SPORTS_LOOK) {
             sportsHeader = new SportsHeader(c);
+            // Lines sit on their baselines, so letters' tails and shadows reach a little lower.
+            setClipChildren(false);
             LayoutParams headerLp = wrap(Gravity.TOP | Gravity.START);
             headerLp.setMargins(Ui.dp(c, 64), Ui.dp(c, 34), 0, 0);
             addView(sportsHeader, headerLp);

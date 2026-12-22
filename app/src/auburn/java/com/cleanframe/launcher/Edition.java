@@ -22,6 +22,7 @@ final class Edition {
             {"hulu", "com.hulu.livingroomplus", "com.hulu.plus"},
             {"paramount", "com.cbs.ott", "com.cbs.app"},
             {AppCatalog.FAMILY_VIDEOS, AppCatalog.FAMILY_VIDEOS_PKG},
+            {"dvd", TvInputs.PREFIX + "1"},  // The DVD/VHS player on HDMI 1.
     };
     static final String[] FIRST_DEFAULTS = {};
     /**
@@ -29,7 +30,7 @@ final class Edition {
      * Home be edited. A fixed Home keeps a row for each app even before it is installed;
      * choosing a missing one opens its page in the Appstore.
      */
-    static final String[] FIXED_HOME_NAMES = {"YouTube TV", "Netflix", "YouTube", "Hulu", "Paramount+", "Family Videos"};
+    static final String[] FIXED_HOME_NAMES = {"YouTube TV", "Netflix", "YouTube", "Hulu", "Paramount+", "Family Videos", "DVD/VHS Player"};
 
     /** Weather places as {name, latitude, longitude} (an empty name shows no label), or null to locate the TV by its internet address. */
     static final String[][] WEATHER_PLACES = {

@@ -222,6 +222,7 @@ public final class AppCatalog {
     }
 
     public static boolean launch(Context c, String pkg, String label) {
+        if (TvInputs.isInput(pkg)) return TvInputs.open(c, pkg, label);
         Intent i = launchIntent(c, pkg);
         try {
             if (i != null) {
