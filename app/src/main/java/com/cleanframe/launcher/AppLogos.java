@@ -18,6 +18,8 @@ import java.util.Map;
 final class AppLogos {
     /** Label prefixes, then package names, for each bundled logo. */
     private static final String[][] KNOWN = {
+            // Before YouTube, whose "youtube" prefix would match it too.
+            {"youtube tv", "com.amazon.firetv.youtube.tv", "com.google.android.youtube.tvunplugged"},
             {"youtube", "com.amazon.firetv.youtube", "com.google.android.youtube.tv"},
             {"prime video", "com.amazon.avod", "com.amazon.amazonvideo.livingroom", "com.amazon.avod.thirdpartyclient"},
             {"hulu", "com.hulu.livingroomplus", "com.hulu.plus"},
@@ -25,9 +27,10 @@ final class AppLogos {
             {"crunchyroll", "com.crunchyroll.crunchyroid"},
             {"tubi", "com.tubitv.ott", "com.tubitv"},
             {"netflix", "com.netflix.ninja", "com.netflix.mediaclient"},
-            {AppCatalog.FAMILY_VIDEOS},
+            {AppCatalog.FAMILY_VIDEOS, AppCatalog.FAMILY_VIDEOS_PKG},
     };
     private static final int[] KNOWN_LOGOS = {
+            R.drawable.logo_youtube_tv,
             R.drawable.logo_youtube,
             R.drawable.logo_prime_video,
             R.drawable.logo_hulu,
@@ -57,7 +60,8 @@ final class AppLogos {
             if (silhouettes.containsKey(app.pkg)) {
                 b = silhouettes.get(app.pkg);
             } else {
-                b = silhouette(app.icon(c.getPackageManager()));
+                Drawable icon = app.icon(c.getPackageManager());
+                b = icon == null ? null : silhouette(icon);
                 silhouettes.put(app.pkg, b);
             }
         }

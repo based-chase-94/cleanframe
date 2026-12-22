@@ -28,7 +28,7 @@ public class HomeActivity extends IdleActivity implements ArtRepository.Listener
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         repo = ArtRepository.get(this);
-        BookmarkServer.start(this);
+        if (Edition.FOR_YOU) BookmarkServer.start(this);
         screen = new HomeScreen(this, this);
         setContentView(screen);
     }
@@ -37,8 +37,10 @@ public class HomeActivity extends IdleActivity implements ArtRepository.Listener
         super.onResume();
         inFront = true;
         resumed = this;
-        repo.addListener(this);
-        repo.ensureStocked();
+        if (Edition.FIXED_BACKGROUND == 0) {
+            repo.addListener(this);
+            repo.ensureStocked();
+        }
         screen.bindApps(HomeScreen.homeApps(this), focusedPkg);
         screen.refreshWeather();
         refreshBackground(false, homePressed);
@@ -94,7 +96,7 @@ public class HomeActivity extends IdleActivity implements ArtRepository.Listener
         AppCatalog.launch(this, app.pkg, app.label);
     }
 
-    @Override public void onForYou() { startActivity(new Intent(this, ForYouActivity.class)); }
+    @Override public void onForYou() { if (Edition.FOR_YOU) startActivity(new Intent(this, ForYouActivity.class)); }
     @Override public void onArtMode() { startActivity(new Intent(this, ArtModeActivity.class)); }
     @Override public void onAllApps() { startActivity(new Intent(this, AllAppsActivity.class)); }
     @Override public void onSettings() { startActivity(new Intent(this, SettingsActivity.class)); }
@@ -103,6 +105,12 @@ public class HomeActivity extends IdleActivity implements ArtRepository.Listener
     private void refreshBackground(final boolean animate, boolean pressed) {
         if (!Prefs.homeBackgroundArt(this)) {
             screen.clearArtwork();
+            if (Football.enabled()) screen.showFootball();
+            return;
+        }
+        if (Edition.FIXED_BACKGROUND != 0) {
+            screen.showFixedBackground();
+            screen.showFootball();
             return;
         }
         final ArtRepository.Artwork shown = HomeScreen.homeArtwork(this, repo, pressed);

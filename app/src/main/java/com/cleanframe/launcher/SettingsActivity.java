@@ -73,13 +73,16 @@ public class SettingsActivity extends IdleActivity {
 
     private void defineRows() {
         section("Home");
-        rows.add(new Row("Apps on Home", new Value() {
+        if (Edition.FIXED_HOME_NAMES == null) rows.add(new Row("Apps on Home", new Value() {
             @Override public String get() { return Prefs.homeOrder(SettingsActivity.this).size() + " apps"; }
         }, new Runnable() {
             @Override public void run() { startActivity(new Intent(SettingsActivity.this, HomeEditorActivity.class)); }
         }));
         rows.add(new Row("Home background", new Value() {
-            @Override public String get() { return Prefs.homeBackgroundArt(SettingsActivity.this) ? "Artwork" : "Plain black"; }
+            @Override public String get() {
+                if (!Prefs.homeBackgroundArt(SettingsActivity.this)) return "Plain black";
+                return Edition.FIXED_BACKGROUND != 0 ? "Photo" : "Artwork";
+            }
         }, new Runnable() {
             @Override public void run() { Prefs.setHomeBackgroundArt(SettingsActivity.this, !Prefs.homeBackgroundArt(SettingsActivity.this)); }
         }));
@@ -90,31 +93,34 @@ public class SettingsActivity extends IdleActivity {
             @Override public void run() { Prefs.setWeatherOn(SettingsActivity.this, !Prefs.weatherOn(SettingsActivity.this)); }
         }));
 
-        section("For You");
-        rows.add(new Row("Shows on For You", new Value() {
-            @Override public String get() {
-                int n = Shows.load(SettingsActivity.this).size();
-                return n + (n == 1 ? " show" : " shows");
-            }
-        }, new Runnable() {
-            @Override public void run() { startActivity(new Intent(SettingsActivity.this, ForYouEditorActivity.class)); }
-        }));
-        rows.add(new Row("Edit shows from your Mac", new Value() {
-            @Override public String get() {
-                String a = BookmarkServer.address();
-                return a == null ? "Not connected" : a;
-            }
-        }, null));
-        rows.add(new Row("Open For You", null, new Runnable() {
-            @Override public void run() { startActivity(new Intent(SettingsActivity.this, ForYouActivity.class)); }
-        }));
+        if (Edition.FOR_YOU) {
+            section("For You");
+            rows.add(new Row("Shows on For You", new Value() {
+                @Override public String get() {
+                    int n = Shows.load(SettingsActivity.this).size();
+                    return n + (n == 1 ? " show" : " shows");
+                }
+            }, new Runnable() {
+                @Override public void run() { startActivity(new Intent(SettingsActivity.this, ForYouEditorActivity.class)); }
+            }));
+            rows.add(new Row("Edit shows from your Mac", new Value() {
+                @Override public String get() {
+                    String a = BookmarkServer.address();
+                    return a == null ? "Not connected" : a;
+                }
+            }, null));
+            rows.add(new Row("Open For You", null, new Runnable() {
+                @Override public void run() { startActivity(new Intent(SettingsActivity.this, ForYouActivity.class)); }
+            }));
+        }
 
-        section("Art mode");
-        rows.add(new Row("Start art mode now", null, new Runnable() {
+        final boolean museums = Edition.FIXED_BACKGROUND == 0;
+        section(museums ? "Art mode" : "Photo mode");
+        rows.add(new Row(museums ? "Start art mode now" : "Show the photo now", null, new Runnable() {
             @Override public void run() { startActivity(new Intent(SettingsActivity.this, ArtModeActivity.class)); }
         }));
         final int[] idle = {0, 1, 2, 3, 5, 10, 15, 30};
-        rows.add(new Row("Start art mode when idle for", new Value() {
+        rows.add(new Row(museums ? "Start art mode when idle for" : "Show the photo when idle for", new Value() {
             @Override public String get() {
                 int m = Prefs.idleMinutes(SettingsActivity.this);
                 return m == 0 ? "Never" : minutes(m);
@@ -123,13 +129,13 @@ public class SettingsActivity extends IdleActivity {
             @Override public void run() { Prefs.setIdleMinutes(SettingsActivity.this, cycle(idle, Prefs.idleMinutes(SettingsActivity.this))); }
         }));
         final int[] interval = {1, 5, 15, 30, 60, 180, 720};
-        rows.add(new Row("Change artwork every", new Value() {
+        if (museums) rows.add(new Row("Change artwork every", new Value() {
             @Override public String get() { return minutes(Prefs.artIntervalMinutes(SettingsActivity.this)); }
         }, new Runnable() {
             @Override public void run() { Prefs.setArtIntervalMinutes(SettingsActivity.this, cycle(interval, Prefs.artIntervalMinutes(SettingsActivity.this))); }
         }));
         final String[] displays = {Prefs.DISPLAY_FILL, Prefs.DISPLAY_MATTE_LIGHT, Prefs.DISPLAY_MATTE_DARK};
-        rows.add(new Row("Artwork display", new Value() {
+        rows.add(new Row(museums ? "Artwork display" : "Photo display", new Value() {
             @Override public String get() {
                 String d = Prefs.artDisplay(SettingsActivity.this);
                 if (Prefs.DISPLAY_MATTE_LIGHT.equals(d)) return "Light mat";
@@ -140,7 +146,7 @@ public class SettingsActivity extends IdleActivity {
             @Override public void run() { Prefs.setArtDisplay(SettingsActivity.this, cycle(displays, Prefs.artDisplay(SettingsActivity.this))); }
         }));
         final String[] plaques = {Prefs.PLAQUE_BRIEF, Prefs.PLAQUE_ALWAYS, Prefs.PLAQUE_HIDDEN};
-        rows.add(new Row("Artwork label", new Value() {
+        if (museums) rows.add(new Row("Artwork label", new Value() {
             @Override public String get() {
                 String p = Prefs.plaque(SettingsActivity.this);
                 if (Prefs.PLAQUE_ALWAYS.equals(p)) return "Always";
@@ -154,19 +160,20 @@ public class SettingsActivity extends IdleActivity {
         rows.add(new Row("Let the TV sleep after", new Value() {
             @Override public String get() {
                 int h = Prefs.artSleepHours(SettingsActivity.this);
-                return h == 0 ? "Never (always on)" : h + (h == 1 ? " hour" : " hours") + " of art";
+                return h == 0 ? "Never (always on)" : h + (h == 1 ? " hour" : " hours") + (museums ? " of art" : "");
             }
         }, new Runnable() {
             @Override public void run() { Prefs.setArtSleepHours(SettingsActivity.this, cycle(sleep, Prefs.artSleepHours(SettingsActivity.this))); }
         }));
 
-        section("Museums");
-        for (final String source : ArtSources.ALL) {
-            rows.add(new Row(ArtSources.museumName(source), new Value() {
-                @Override public String get() { return Prefs.sourceEnabled(SettingsActivity.this, source) ? "On" : "Off"; }
-            }, new Runnable() {
-                @Override public void run() { Prefs.setSourceEnabled(SettingsActivity.this, source, !Prefs.sourceEnabled(SettingsActivity.this, source)); }
-            }));
+        if (museums) {
+            section("Museums");
+            for (final String source : ArtSources.ALL) {
+                rows.add(new Row(ArtSources.museumName(source), new Value() {
+                    @Override public String get() { return Prefs.sourceEnabled(SettingsActivity.this, source) ? "On" : "Off"; }
+                }, new Runnable() {
+                    @Override public void run() { Prefs.setSourceEnabled(SettingsActivity.this, source, !Prefs.sourceEnabled(SettingsActivity.this, source)); }
+                }));
         }
         rows.add(new Row("Saved artwork", new Value() {
             @Override public String get() {
@@ -187,8 +194,10 @@ public class SettingsActivity extends IdleActivity {
             }
         }));
 
+        }
+
         section("Home button");
-        rows.add(new Row("Home button opens CleanFrame", new Value() {
+        rows.add(new Row("Home button opens " + getString(R.string.app_name), new Value() {
             @Override public String get() {
                 if (!watcherEnabled()) return "Service off · run the install script";
                 return Prefs.homeCapture(SettingsActivity.this) ? "On" : "Paused";
@@ -215,7 +224,7 @@ public class SettingsActivity extends IdleActivity {
         }, new Runnable() {
             @Override public void run() { Prefs.setHomeCaptureAllScreens(SettingsActivity.this, !Prefs.homeCaptureAllScreens(SettingsActivity.this)); }
         }));
-        rows.add(new Row("Home key last reached CleanFrame", new Value() {
+        rows.add(new Row("Home key last reached " + getString(R.string.app_name), new Value() {
             @Override public String get() {
                 long t = Prefs.homeKeySeen(SettingsActivity.this);
                 return t == 0 ? "Never" : android.text.format.DateUtils.getRelativeTimeSpanString(t).toString();
@@ -229,7 +238,7 @@ public class SettingsActivity extends IdleActivity {
         }, null));
 
         section("About");
-        rows.add(new Row("CleanFrame", new Value() {
+        rows.add(new Row(getString(R.string.app_name), new Value() {
             @Override public String get() { return "Version " + versionName(); }
         }, null));
     }

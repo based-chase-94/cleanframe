@@ -18,7 +18,10 @@ import android.widget.Toast;
 
 import java.util.List;
 
-/** Every launchable app as a grid. OK opens; Menu (or holding OK) adds or removes it from Home. */
+/**
+ * Every launchable app as a grid. OK opens; Menu (or holding OK) adds or removes it from Home,
+ * unless Home is fixed ({@link Edition#FIXED_HOME_NAMES}), where the grid only opens apps.
+ */
 public class AllAppsActivity extends IdleActivity {
     private static final int COLUMNS = 6;
     private LinearLayout grid;
@@ -32,7 +35,8 @@ public class AllAppsActivity extends IdleActivity {
         root.setPadding(Ui.dp(this, 64), Ui.dp(this, 40), Ui.dp(this, 64), 0);
 
         root.addView(Ui.text(this, "All apps", 44, Ui.serif(this), Color.WHITE));
-        TextView hint = Ui.text(this, "OK opens · Menu ☰ or hold OK to add to Home or remove from it",
+        boolean editable = Edition.FIXED_HOME_NAMES == null;
+        TextView hint = Ui.text(this, editable ? "OK opens · Menu ☰ or hold OK to add to Home or remove from it" : "OK opens an app",
                 14, Ui.REGULAR, Color.argb(150, 255, 255, 255));
         hint.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 20));
         root.addView(hint);
@@ -105,7 +109,7 @@ public class AllAppsActivity extends IdleActivity {
         inner.addView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         tile.addView(inner, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        if (onHome) {
+        if (onHome && Edition.FIXED_HOME_NAMES == null) {
             // A small white dot marks apps that are already on Home.
             View dot = new View(this);
             android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
@@ -127,6 +131,7 @@ public class AllAppsActivity extends IdleActivity {
         tile.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { AppCatalog.launch(AllAppsActivity.this, app.pkg, app.label); }
         });
+        if (Edition.FIXED_HOME_NAMES != null) return tile;
         tile.setOnLongClickListener(new View.OnLongClickListener() {
             @Override public boolean onLongClick(View v) {
                 toggleHome(app);
