@@ -33,6 +33,8 @@ public final class Prefs {
     private static final String WEATHER_CODE = "weather_code";
     private static final String WEATHER_DAY = "weather_day";
     private static final String WEATHER_AT = "weather_at";
+    private static final String WEATHER_HIGH = "weather_high";
+    private static final String WEATHER_LOW = "weather_low";
     private static final String FOOTBALL_JSON = "football_json";
     private static final String FOOTBALL_AT = "football_at";
     private static final String FOOTBALL_KICKOFF = "football_kickoff";
@@ -159,6 +161,13 @@ public final class Prefs {
     public static int weatherCode(Context c, int place) { return sp(c).getInt(place(WEATHER_CODE, place), 0); }
     public static boolean weatherDay(Context c, int place) { return sp(c).getBoolean(place(WEATHER_DAY, place), true); }
     public static long weatherAt(Context c, int place) { return sp(c).getLong(place(WEATHER_AT, place), 0); }
+    /** Today's forecast high and low, or NaN if not known. */
+    public static float weatherHigh(Context c, int place) { return sp(c).getFloat(place(WEATHER_HIGH, place), Float.NaN); }
+    public static float weatherLow(Context c, int place) { return sp(c).getFloat(place(WEATHER_LOW, place), Float.NaN); }
+
+    public static void setWeatherRange(Context c, int place, float high, float low) {
+        sp(c).edit().putFloat(place(WEATHER_HIGH, place), high).putFloat(place(WEATHER_LOW, place), low).apply();
+    }
 
     public static void setWeather(Context c, int place, float temp, int code, boolean day) {
         sp(c).edit().putFloat(place(WEATHER_TEMP, place), temp).putInt(place(WEATHER_CODE, place), code)

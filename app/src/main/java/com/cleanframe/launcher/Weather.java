@@ -38,6 +38,9 @@ final class Weather {
     static final class Now {
         final int fahrenheit;
         final int icon;
+        /** Today's forecast high and low in °F, or null if not known. */
+        Integer high;
+        Integer low;
 
         Now(int fahrenheit, int icon) {
             this.fahrenheit = fahrenheit;
@@ -54,7 +57,13 @@ final class Weather {
     static Now current(Context c, int place) {
         long at = Prefs.weatherAt(c, place);
         if (!Prefs.weatherOn(c) || at == 0 || System.currentTimeMillis() - at > STALE_MS) return null;
-        return new Now(Math.round(Prefs.weatherTemp(c, place)), icon(Prefs.weatherCode(c, place), Prefs.weatherDay(c, place)));
+        Now n = new Now(Math.round(Prefs.weatherTemp(c, place)), icon(Prefs.weatherCode(c, place), Prefs.weatherDay(c, place)));
+        float hi = Prefs.weatherHigh(c, place), lo = Prefs.weatherLow(c, place);
+        if (!Float.isNaN(hi) && !Float.isNaN(lo)) {
+            n.high = Math.round(hi);
+            n.low = Math.round(lo);
+        }
+        return n;
     }
 
     /** How many places to show: the fixed places, or the one located place. */
@@ -106,9 +115,18 @@ final class Weather {
         try {
             String url = String.format(Locale.US,
                     "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f"
-                            + "&current=temperature_2m,weather_code,is_day&temperature_unit=fahrenheit",
+                            + "&current=temperature_2m,weather_code,is_day&temperature_unit=fahrenheit"
+                            + "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1",
                     lat, lon);
-            JSONObject cur = new JSONObject(ArtSources.getString(url)).getJSONObject("current");
+            JSONObject root = new JSONObject(ArtSources.getString(url));
+            JSONObject cur = root.getJSONObject("current");
+            // Today's high and low at that place (its own time zone), when the forecast has them.
+            JSONObject daily = root.optJSONObject("daily");
+            if (daily != null && daily.optJSONArray("temperature_2m_max") != null && daily.optJSONArray("temperature_2m_min") != null) {
+                double hi = daily.getJSONArray("temperature_2m_max").optDouble(0, Double.NaN);
+                double lo = daily.getJSONArray("temperature_2m_min").optDouble(0, Double.NaN);
+                Prefs.setWeatherRange(c, place, (float) hi, (float) lo);
+            }
             Prefs.setWeather(c, place, (float) cur.getDouble("temperature_2m"), cur.getInt("weather_code"), cur.optInt("is_day", 1) == 1);
             return true;
         } catch (Exception e) {
