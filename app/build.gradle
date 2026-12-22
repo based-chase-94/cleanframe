@@ -26,8 +26,8 @@ android {
         auburn {
             dimension 'edition'
             applicationId 'com.cleanframe.auburn'
-            versionCode 5
-            versionName 'auburn-1.0.4'
+            versionCode 6
+            versionName 'auburn-1.0.5'
         }
     }
 

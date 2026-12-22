@@ -33,7 +33,8 @@ import android.widget.FrameLayout;
  */
 public class HomeWatcherService extends AccessibilityService {
     private static final String TAG = "CleanFrameHome";
-    private static final String[] AMAZON_LAUNCHERS = {"com.amazon.tv.launcher", "com.amazon.firetv.launcher"};
+    private static final String[] AMAZON_LAUNCHERS = {"com.amazon.tv.launcher", "com.amazon.firetv.launcher",
+            "com.google.android.apps.tv.launcherx"};
     private static final String[] FIRE_SETTINGS = {"com.amazon.tv.settings.v2", "com.amazon.tv.settings"};
     /** One more start if the queued one hasn't landed a little after Android's 5 s hold. */
     private static final long RETRY_MS = 6500;
@@ -139,6 +140,8 @@ public class HomeWatcherService extends AccessibilityService {
         if (event.getKeyCode() != KeyEvent.KEYCODE_HOME) return false;
         Prefs.setHomeKeySeen(this);
         if (!Prefs.homeCapture(this) || !Prefs.homeKeyIntercept(this)) return false;
+        // Already the TV's real home screen (Google TV with its launcher off): Android handles Home.
+        if (isSystemHome()) return false;
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             if (event.getRepeatCount() == 0) {
                 homeLongPressed = false;
@@ -153,6 +156,12 @@ public class HomeWatcherService extends AccessibilityService {
     }
 
     @Override public void onInterrupt() {}
+
+    private boolean isSystemHome() {
+        Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+        android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(home, 0);
+        return ri != null && ri.activityInfo != null && getPackageName().equals(ri.activityInfo.packageName);
+    }
 
     private static boolean isAmazonLauncher(String pkg) {
         for (String p : AMAZON_LAUNCHERS) if (p.equals(pkg)) return true;
